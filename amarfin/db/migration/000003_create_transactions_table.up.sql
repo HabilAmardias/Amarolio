@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY NOT NULL,
     amount INTEGER NOT NULL,
     user_id TEXT NOT NULL,
+    transaction_category_id TEXT REFERENCES transaction_categories(id),
     description TEXT NOT NULL,
 
     scheduler_id TEXT,

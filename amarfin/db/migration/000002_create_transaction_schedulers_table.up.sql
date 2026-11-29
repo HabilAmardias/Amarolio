@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS transaction_schedulers (
 
     amount INTEGER NOT NULL,
     user_id TEXT NOT NULL,
+    transaction_category_id TEXT REFERENCES transaction_categories(id),
     description TEXT NOT NULL,
 
     next_run_at TEXT NOT NULL,

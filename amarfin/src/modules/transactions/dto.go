@@ -2,15 +2,19 @@ package transactions
 
 type (
 	CreateReq struct {
-		Amount      uint64 `json:"amount" validate:"gte=1"`
-		Description string `json:"description" validate:"min=1"`
+		Amount                uint64 `json:"amount" validate:"gte=1"`
+		TransactionCategoryID string `json:"transaction_category_id" validate:"uuid"`
+		Description           string `json:"description" validate:"min=1"`
 	}
-	CreateRes struct {
-		ID          string `json:"id"`
-		Amount      uint64 `json:"amount"`
-		Description string `json:"description"`
+	TransactionDetailRes struct {
+		ID                      string  `json:"id"`
+		Amount                  uint64  `json:"amount"`
+		UserID                  string  `json:"user_id"`
+		Description             string  `json:"description"`
+		TransactionCategoryID   *string `json:"transaction_category_id"`
+		TransactionCategoryName *string `json:"transaction_category_name"`
 	}
-	IDRes struct {
+	TransactionIDRes struct {
 		ID string `json:"id"`
 	}
 )

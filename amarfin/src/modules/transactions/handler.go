@@ -19,10 +19,11 @@ type TransactionUseCaseItf interface {
 		ctx context.Context,
 		amount uint64,
 		userID string,
+		transactionCategoryID string,
 		description string,
 		schedulerID *string,
 		scheduledFor *string,
-	) (Transaction, error)
+	) (TransactionDetail, error)
 }
 
 type TransactionHandler struct {
@@ -51,9 +52,9 @@ func (th *TransactionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		r = handler.Error(err, r)
 		return
 	}
-	res := dto.ServerResponse[IDRes]{
+	res := dto.ServerResponse[TransactionIDRes]{
 		Success: true,
-		Data:    IDRes{ID: id},
+		Data:    TransactionIDRes{ID: id},
 	}
 	if err := handler.WriteJSON(res, http.StatusOK, w); err != nil {
 		r = handler.Error(err, r)
@@ -73,19 +74,15 @@ func (th *TransactionHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	t, err := th.tus.Create(r.Context(), req.Amount, uid, req.Description, nil, nil)
+	t, err := th.tus.Create(r.Context(), req.Amount, uid, req.TransactionCategoryID, req.Description, nil, nil)
 	if err != nil {
 		r = handler.Error(err, r)
 		return
 	}
 
-	res := dto.ServerResponse[CreateRes]{
+	res := dto.ServerResponse[TransactionDetailRes]{
 		Success: true,
-		Data: CreateRes{
-			ID:          t.ID,
-			Amount:      t.Amount,
-			Description: t.Description,
-		},
+		Data:    TransactionDetailRes(t),
 	}
 
 	if err := handler.WriteJSON(res, http.StatusCreated, w); err != nil {

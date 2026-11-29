@@ -24,6 +24,7 @@ func (tr *TransactionRepository) FindByID(ctx context.Context, id string) (Trans
 		id,
 		amount,
 		user_id,
+		transaction_category_id,
 		description,
 		scheduler_id,
 		scheduled_for,
@@ -37,6 +38,7 @@ func (tr *TransactionRepository) FindByID(ctx context.Context, id string) (Trans
 		&t.ID,
 		&t.Amount,
 		&t.UserID,
+		&t.TransactionCategoryID,
 		&t.Description,
 		&t.SchedulerID,
 		&t.ScheduledFor,
@@ -83,6 +85,7 @@ func (tr *TransactionRepository) Create(
 	id string,
 	amount uint64,
 	userID string,
+	transactionCategoryID string,
 	description string,
 	schedulerID *string,
 	scheduledFor *string,
@@ -91,9 +94,9 @@ func (tr *TransactionRepository) Create(
 	now := time.Now().String()
 
 	query := `
-	INSERT INTO transactions (id, amount, user_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at)
+	INSERT INTO transactions (id, amount, user_id, transaction_category_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at)
 	VALUES
-	($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 	RETURNING id, amount, user_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at
 	`
 
@@ -103,6 +106,7 @@ func (tr *TransactionRepository) Create(
 		id,
 		amount,
 		userID,
+		transactionCategoryID,
 		description,
 		schedulerID,
 		scheduledFor,
@@ -113,6 +117,7 @@ func (tr *TransactionRepository) Create(
 		&t.ID,
 		&t.Amount,
 		&t.UserID,
+		&t.TransactionCategoryID,
 		&t.Description,
 		&t.SchedulerID,
 		&t.ScheduledFor,

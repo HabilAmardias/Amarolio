@@ -9,12 +9,22 @@ import (
 	"github.com/google/uuid"
 )
 
-type TransactionUseCase struct {
-	dbHandle *db.DBHandle
+type TransactionCategoryRepository interface {
+	FindNameByID(
+		ctx context.Context,
+		id string,
+	) (string, error)
 }
 
-func NewTransactionUseCase(db *db.DBHandle) *TransactionUseCase {
-	return &TransactionUseCase{dbHandle: db}
+type TransactionCategoryRepositoryFactory func(db.DBTX) TransactionCategoryRepository
+
+type TransactionUseCase struct {
+	dbHandle                             *db.DBHandle
+	transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory
+}
+
+func NewTransactionUseCase(db *db.DBHandle, transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory) *TransactionUseCase {
+	return &TransactionUseCase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
 }
 
 func (tus *TransactionUseCase) Delete(
@@ -34,7 +44,7 @@ func (tus *TransactionUseCase) Delete(
 	_, err = uuid.Parse(userID)
 	if err != nil {
 		return customerror.NewError(
-			"please login first",
+			"invalid credentials",
 			err,
 			customerror.Unauthenticate,
 		)
@@ -61,14 +71,15 @@ func (tus *TransactionUseCase) Create(
 	ctx context.Context,
 	amount uint64,
 	userID string,
+	transactionCategoryID string,
 	description string,
 	schedulerID *string,
 	scheduledFor *string,
-) (Transaction, error) {
+) (TransactionDetail, error) {
 
 	id, err := uuid.NewRandom()
 	if err != nil {
-		return Transaction{}, customerror.NewError(
+		return TransactionDetail{}, customerror.NewError(
 			"something went wrong",
 			err,
 			customerror.CommonErr,
@@ -78,22 +89,41 @@ func (tus *TransactionUseCase) Create(
 
 	_, err = uuid.Parse(userID)
 	if err != nil {
-		return Transaction{}, customerror.NewError(
+		return TransactionDetail{}, customerror.NewError(
 			"invalid user",
 			err,
 			customerror.Unauthenticate,
 		)
 	}
 
+	tcr := tus.transactionCategoryRepositoryFactory(tus.dbHandle)
 	tr := NewTransactionRepository(tus.dbHandle)
 
-	return tr.Create(
+	categoryName, err := tcr.FindNameByID(ctx, transactionCategoryID)
+	if err != nil {
+		return TransactionDetail{}, err
+	}
+
+	t, err := tr.Create(
 		ctx,
 		idParsed,
 		amount,
 		userID,
+		transactionCategoryID,
 		description,
 		schedulerID,
 		scheduledFor,
 	)
+	if err != nil {
+		return TransactionDetail{}, err
+	}
+
+	return TransactionDetail{
+		ID:                      t.ID,
+		Amount:                  t.Amount,
+		UserID:                  t.UserID,
+		TransactionCategoryID:   &transactionCategoryID,
+		TransactionCategoryName: &categoryName,
+		Description:             t.Description,
+	}, nil
 }

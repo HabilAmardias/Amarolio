@@ -2,6 +2,7 @@ package config
 
 import (
 	"amarfin/src/db"
+	transactioncategories "amarfin/src/modules/transaction_categories"
 	"amarfin/src/modules/transactions"
 	"amarfin/src/routers"
 
@@ -9,8 +10,12 @@ import (
 	"go.uber.org/zap"
 )
 
-func Bootstrap(m *mux.Router, db *db.DBHandle, lg *zap.SugaredLogger) {
-	tus := transactions.NewTransactionUseCase(db)
+func Bootstrap(m *mux.Router, handle *db.DBHandle, lg *zap.SugaredLogger) {
+	tcr := func(h db.DBTX) transactions.TransactionCategoryRepository {
+		return transactioncategories.NewTransactionCategoryRepository(h)
+	}
+
+	tus := transactions.NewTransactionUseCase(handle, tcr)
 	th := transactions.NewTransactionHandler(tus)
 
 	r := &routers.AppRouter{
