@@ -28,8 +28,7 @@ func GetAuth(r *http.Request) (string, error) {
 			customerror.Unauthenticate,
 		)
 	}
-	_, err := uuid.Parse(uid)
-	if err != nil {
+	if err := uuid.Validate(uid); err != nil {
 		return "", customerror.NewError(
 			"invalid credentials",
 			err,

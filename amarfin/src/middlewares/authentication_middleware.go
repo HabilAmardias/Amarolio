@@ -9,13 +9,13 @@ import (
 	"github.com/google/uuid"
 )
 
-type AuthMiddleware struct{}
+type AuthenticationMiddleware struct{}
 
-func NewAuthMiddleware() *AuthMiddleware {
-	return &AuthMiddleware{}
+func NewAuthenticationMiddleware() *AuthenticationMiddleware {
+	return &AuthenticationMiddleware{}
 }
 
-func (am *AuthMiddleware) Run(f http.Handler) http.Handler {
+func (am *AuthenticationMiddleware) Run(f http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			uid := r.Header.Get(constant.X_USER_ID)

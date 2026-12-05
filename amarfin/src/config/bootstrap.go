@@ -28,6 +28,7 @@ func Bootstrap(m *mux.Router, handle *db.DBHandle, lg *zap.SugaredLogger) {
 		App:                        m,
 		TransactionHandler:         th,
 		TransactionCategoryHandler: trh,
+		DB:                         handle,
 		Logger:                     lg,
 	}
 	r.Setup()
