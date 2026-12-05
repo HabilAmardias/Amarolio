@@ -1,6 +1,7 @@
 package transactions
 
 import (
+	"amarfin/src/customerror"
 	"amarfin/src/dto"
 	"amarfin/src/handler"
 	"context"
@@ -36,9 +37,12 @@ func NewHandler(tus UseCaseItf) *Handler {
 
 func (th *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	err := uuid.Validate(id)
-	if err != nil {
-		r = handler.Error(err, r)
+	if err := uuid.Validate(id); err != nil {
+		r = handler.Error(customerror.NewError(
+			"invalid id",
+			err,
+			customerror.InvalidAction,
+		), r)
 		return
 	}
 

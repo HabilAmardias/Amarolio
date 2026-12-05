@@ -1,7 +1,7 @@
 package transactioncategories
 
 type (
-	CreateTransactionCategoryReq struct {
+	TransactionCategoryNameReq struct {
 		Name string `json:"category_name" validate:"alphaspace,min=3"`
 	}
 	TransactionCategoryDetailRes struct {

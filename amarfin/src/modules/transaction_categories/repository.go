@@ -17,6 +17,31 @@ func NewRepository(handle db.DBTX) *Repository {
 	return &Repository{handle: handle}
 }
 
+func (tcr *Repository) UpdateName(ctx context.Context, newName string, id string) (TransactionCategory, error) {
+	query := `
+	UPDATE transaction_categories
+	SET category_name = $1 AND updated_at = $2
+	WHERE id = $3 AND deleted_at IS NULL
+	RETURNING id, category_name, created_at, updated_at, deleted_at
+	`
+	now := time.Now().String()
+	tc := TransactionCategory{}
+	if err := tcr.handle.QueryRowContext(ctx, query, newName, now, id).Scan(
+		&tc.ID,
+		&tc.CategoryName,
+		&tc.CreatedAt,
+		&tc.UpdatedAt,
+		&tc.DeletedAt,
+	); err != nil {
+		return tc, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	return tc, nil
+}
+
 func (tcr *Repository) IsExistByName(ctx context.Context, name string) (bool, error) {
 	query := `
 	SELECT

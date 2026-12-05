@@ -26,6 +26,33 @@ func NewUsecase(db *db.DBHandle, transactionRepositoryFactory TransactionReposit
 	return &Usecase{db, transactionRepositoryFactory}
 }
 
+func (u *Usecase) Update(ctx context.Context, id string, newName string) (TransactionCategoryDetail, error) {
+	cleaned := u.cleanName(newName)
+	tcr := NewRepository(u.db)
+
+	exist, err := tcr.IsExistByName(ctx, cleaned)
+	if err != nil {
+		return TransactionCategoryDetail{}, err
+	}
+	if exist {
+		return TransactionCategoryDetail{}, customerror.NewError(
+			"category name already exist",
+			errors.New("category name already exist"),
+			customerror.InvalidAction,
+		)
+	}
+
+	tc, err := tcr.UpdateName(ctx, cleaned, id)
+	if err != nil {
+		return TransactionCategoryDetail{}, err
+	}
+
+	return TransactionCategoryDetail{
+		ID:           tc.ID,
+		CategoryName: tc.CategoryName,
+	}, nil
+}
+
 func (u *Usecase) Delete(ctx context.Context, id string) error {
 	tcr := NewRepository(u.db)
 
