@@ -9,15 +9,33 @@ import (
 	"time"
 )
 
-type TransactionRepository struct {
+type Repository struct {
 	handle db.DBTX
 }
 
-func NewTransactionRepository(handle db.DBTX) *TransactionRepository {
-	return &TransactionRepository{handle}
+func NewRepository(handle db.DBTX) *Repository {
+	return &Repository{handle}
 }
 
-func (tr *TransactionRepository) FindByID(ctx context.Context, id string) (Transaction, error) {
+func (tr *Repository) DeleteRelatedTransactionCategory(ctx context.Context, categoryID string) error {
+	now := time.Now().String()
+	query := `
+	UPDATE transactions
+	SET transaction_category_id = NULL and updated_at = $1
+	WHERE transaction_category_id = $2 AND deleted_at IS NULL
+	`
+	_, err := tr.handle.ExecContext(ctx, query, now, categoryID)
+	if err != nil {
+		return customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	return nil
+}
+
+func (tr *Repository) FindByID(ctx context.Context, id string) (Transaction, error) {
 	t := Transaction{}
 	query := `
 	SELECT
@@ -62,7 +80,7 @@ func (tr *TransactionRepository) FindByID(ctx context.Context, id string) (Trans
 	return t, nil
 }
 
-func (tr *TransactionRepository) Delete(ctx context.Context, id string) error {
+func (tr *Repository) Delete(ctx context.Context, id string) error {
 	now := time.Now().String()
 	query := `
 	UPDATE transactions
@@ -80,7 +98,7 @@ func (tr *TransactionRepository) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-func (tr *TransactionRepository) Create(
+func (tr *Repository) Create(
 	ctx context.Context,
 	id string,
 	amount uint64,

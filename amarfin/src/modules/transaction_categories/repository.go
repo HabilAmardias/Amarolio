@@ -9,15 +9,50 @@ import (
 	"time"
 )
 
-type TransactionCategoryRepository struct {
+type Repository struct {
 	handle db.DBTX
 }
 
-func NewTransactionCategoryRepository(handle db.DBTX) *TransactionCategoryRepository {
-	return &TransactionCategoryRepository{handle: handle}
+func NewRepository(handle db.DBTX) *Repository {
+	return &Repository{handle: handle}
 }
 
-func (tcr *TransactionCategoryRepository) FindNameByID(
+func (tcr *Repository) IsExistByName(ctx context.Context, name string) (bool, error) {
+	query := `
+	SELECT
+		id,
+		category_name,
+		created_at,
+		updated_at,
+		deleted_at
+	FROM transaction_categories
+	WHERE name = $1 AND deleted_at IS NULL
+	`
+	tc := TransactionCategory{}
+	if err := tcr.handle.QueryRowContext(
+		ctx,
+		query,
+		name,
+	).Scan(
+		&tc.ID,
+		&tc.CategoryName,
+		&tc.CreatedAt,
+		&tc.UpdatedAt,
+		&tc.DeletedAt,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	return true, nil
+}
+
+func (tcr *Repository) FindNameByID(
 	ctx context.Context,
 	id string,
 ) (string, error) {
@@ -52,7 +87,7 @@ func (tcr *TransactionCategoryRepository) FindNameByID(
 	return tcName, nil
 }
 
-func (tcr *TransactionCategoryRepository) FindByID(
+func (tcr *Repository) FindByID(
 	ctx context.Context,
 	id string,
 ) (TransactionCategory, error) {
@@ -95,7 +130,7 @@ func (tcr *TransactionCategoryRepository) FindByID(
 	return tc, nil
 }
 
-func (tcr *TransactionCategoryRepository) Delete(
+func (tcr *Repository) Delete(
 	ctx context.Context,
 	id string,
 ) error {
@@ -117,7 +152,7 @@ func (tcr *TransactionCategoryRepository) Delete(
 	return nil
 }
 
-func (tcr *TransactionCategoryRepository) Create(
+func (tcr *Repository) Create(
 	ctx context.Context,
 	id string,
 	categoryName string,

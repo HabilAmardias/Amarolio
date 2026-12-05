@@ -8,4 +8,8 @@ type (
 		CategoryName string
 		entity.AuditTimestamp
 	}
+	TransactionCategoryDetail struct {
+		ID           string
+		CategoryName string
+	}
 )

@@ -18,16 +18,16 @@ type TransactionCategoryRepository interface {
 
 type TransactionCategoryRepositoryFactory func(db.DBTX) TransactionCategoryRepository
 
-type TransactionUseCase struct {
+type UseCase struct {
 	dbHandle                             *db.DBHandle
 	transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory
 }
 
-func NewTransactionUseCase(db *db.DBHandle, transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory) *TransactionUseCase {
-	return &TransactionUseCase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
+func NewUseCase(db *db.DBHandle, transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory) *UseCase {
+	return &UseCase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
 }
 
-func (tus *TransactionUseCase) Delete(
+func (tus *UseCase) Delete(
 	ctx context.Context,
 	id string,
 	userID string,
@@ -50,7 +50,7 @@ func (tus *TransactionUseCase) Delete(
 		)
 	}
 
-	tr := NewTransactionRepository(tus.dbHandle)
+	tr := NewRepository(tus.dbHandle)
 
 	t, err := tr.FindByID(ctx, id)
 	if err != nil {
@@ -67,7 +67,7 @@ func (tus *TransactionUseCase) Delete(
 	return tr.Delete(ctx, id)
 }
 
-func (tus *TransactionUseCase) Create(
+func (tus *UseCase) Create(
 	ctx context.Context,
 	amount uint64,
 	userID string,
@@ -97,7 +97,7 @@ func (tus *TransactionUseCase) Create(
 	}
 
 	tcr := tus.transactionCategoryRepositoryFactory(tus.dbHandle)
-	tr := NewTransactionRepository(tus.dbHandle)
+	tr := NewRepository(tus.dbHandle)
 
 	categoryName, err := tcr.FindNameByID(ctx, transactionCategoryID)
 	if err != nil {

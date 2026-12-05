@@ -2,6 +2,7 @@ package routers
 
 import (
 	"amarfin/src/middlewares"
+	transactioncategories "amarfin/src/modules/transaction_categories"
 	"amarfin/src/modules/transactions"
 	"net/http"
 
@@ -14,9 +15,10 @@ type Logger interface {
 }
 
 type AppRouter struct {
-	App                *mux.Router
-	TransactionHandler *transactions.TransactionHandler
-	Logger             Logger
+	App                        *mux.Router
+	TransactionHandler         *transactions.Handler
+	TransactionCategoryHandler *transactioncategories.Handler
+	Logger                     Logger
 }
 
 func (ar *AppRouter) Setup() {
@@ -32,4 +34,7 @@ func (ar *AppRouter) SetupPrivateRouter() {
 
 	v1.HandleFunc("/transactions", ar.TransactionHandler.Create).Methods(http.MethodPost)
 	v1.HandleFunc("/transactions/{id}", ar.TransactionHandler.Delete).Methods(http.MethodDelete)
+
+	v1.HandleFunc("/categories", ar.TransactionCategoryHandler.Create).Methods(http.MethodPost)
+	v1.HandleFunc("/categories/{id}", ar.TransactionCategoryHandler.Delete).Methods(http.MethodDelete)
 }

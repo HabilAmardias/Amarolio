@@ -12,15 +12,23 @@ import (
 
 func Bootstrap(m *mux.Router, handle *db.DBHandle, lg *zap.SugaredLogger) {
 	tcr := func(h db.DBTX) transactions.TransactionCategoryRepository {
-		return transactioncategories.NewTransactionCategoryRepository(h)
+		return transactioncategories.NewRepository(h)
+	}
+	tr := func(h db.DBTX) transactioncategories.TransactionRepository {
+		return transactions.NewRepository(h)
 	}
 
-	tus := transactions.NewTransactionUseCase(handle, tcr)
-	th := transactions.NewTransactionHandler(tus)
+	tuc := transactions.NewUseCase(handle, tcr)
+	truc := transactioncategories.NewUsecase(handle, tr)
+
+	th := transactions.NewHandler(tuc)
+	trh := transactioncategories.NewHandler(truc)
 
 	r := &routers.AppRouter{
-		TransactionHandler: th,
-		Logger:             lg,
+		App:                        m,
+		TransactionHandler:         th,
+		TransactionCategoryHandler: trh,
+		Logger:                     lg,
 	}
 	r.Setup()
 }

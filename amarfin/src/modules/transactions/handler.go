@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type TransactionUseCaseItf interface {
+type UseCaseItf interface {
 	Delete(
 		ctx context.Context,
 		id string,
@@ -26,17 +26,17 @@ type TransactionUseCaseItf interface {
 	) (TransactionDetail, error)
 }
 
-type TransactionHandler struct {
-	tus TransactionUseCaseItf
+type Handler struct {
+	tus UseCaseItf
 }
 
-func NewTransactionHandler(tus TransactionUseCaseItf) *TransactionHandler {
-	return &TransactionHandler{tus}
+func NewHandler(tus UseCaseItf) *Handler {
+	return &Handler{tus}
 }
 
-func (th *TransactionHandler) Delete(w http.ResponseWriter, r *http.Request) {
+func (th *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	_, err := uuid.Parse(id)
+	err := uuid.Validate(id)
 	if err != nil {
 		r = handler.Error(err, r)
 		return
@@ -61,7 +61,7 @@ func (th *TransactionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (th *TransactionHandler) Create(w http.ResponseWriter, r *http.Request) {
+func (th *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	req := new(CreateReq)
 	if err := handler.ReadJSON(req, r); err != nil {
 		r = handler.Error(err, r)

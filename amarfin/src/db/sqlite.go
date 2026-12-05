@@ -53,8 +53,8 @@ func (cdb *DBHandle) Close() error {
 	return cdb.db.Close()
 }
 
-func (cdb *DBHandle) Begin(ctx context.Context, opt *sql.TxOptions) (*sql.Tx, error) {
-	return cdb.db.BeginTx(ctx, opt)
+func (cdb *DBHandle) Begin() (*sql.Tx, error) {
+	return cdb.db.Begin()
 }
 
 func wrapDB(db *sql.DB, logger Logger, isProd bool) *DBHandle {

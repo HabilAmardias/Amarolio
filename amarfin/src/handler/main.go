@@ -81,8 +81,5 @@ func ReadJSON(req any, r *http.Request) error {
 		)
 	}
 	validate := validator.New()
-	if err := validate.Struct(req); err != nil {
-		return err
-	}
-	return err
+	return validate.Struct(req)
 }
