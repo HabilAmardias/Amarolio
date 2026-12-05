@@ -32,9 +32,11 @@ func (ar *AppRouter) SetupPrivateRouter() {
 	v1 := ar.App.PathPrefix("/api/v1").Subrouter()
 	v1.Use(middlewares.NewAuthMiddleware().Run)
 
+	v1.HandleFunc("/categories", ar.TransactionCategoryHandler.GetList).Methods(http.MethodGet)
 	v1.HandleFunc("/transactions", ar.TransactionHandler.Create).Methods(http.MethodPost)
 	v1.HandleFunc("/transactions/{id}", ar.TransactionHandler.Delete).Methods(http.MethodDelete)
 
 	v1.HandleFunc("/categories", ar.TransactionCategoryHandler.Create).Methods(http.MethodPost)
 	v1.HandleFunc("/categories/{id}", ar.TransactionCategoryHandler.Delete).Methods(http.MethodDelete)
+	v1.HandleFunc("/categories", ar.TransactionCategoryHandler.GetList).Methods(http.MethodGet)
 }

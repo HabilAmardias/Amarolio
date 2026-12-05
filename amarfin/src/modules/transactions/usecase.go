@@ -87,8 +87,7 @@ func (tus *UseCase) Create(
 	}
 	idParsed := id.String()
 
-	_, err = uuid.Parse(userID)
-	if err != nil {
+	if err := uuid.Validate(userID); err != nil {
 		return TransactionDetail{}, customerror.NewError(
 			"invalid user",
 			err,

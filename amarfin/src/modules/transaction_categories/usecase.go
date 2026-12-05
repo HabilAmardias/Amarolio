@@ -26,9 +26,32 @@ func NewUsecase(db *db.DBHandle, transactionRepositoryFactory TransactionReposit
 	return &Usecase{db, transactionRepositoryFactory}
 }
 
+func (u *Usecase) GetList(ctx context.Context, search string, page int, limit int) ([]TransactionCategoryDetail, error) {
+	tcr := NewRepository(u.db)
+
+	tcs, err := tcr.GetList(ctx, search, page, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	r := []TransactionCategoryDetail{}
+	for _, tc := range tcs {
+		r = append(r, TransactionCategoryDetail{
+			ID:           tc.ID,
+			CategoryName: tc.CategoryName,
+		})
+	}
+	return r, nil
+}
+
 func (u *Usecase) Update(ctx context.Context, id string, newName string) (TransactionCategoryDetail, error) {
 	cleaned := u.cleanName(newName)
 	tcr := NewRepository(u.db)
+
+	_, err := tcr.FindByID(ctx, id)
+	if err != nil {
+		return TransactionCategoryDetail{}, err
+	}
 
 	exist, err := tcr.IsExistByName(ctx, cleaned)
 	if err != nil {
@@ -87,7 +110,7 @@ func (u *Usecase) Create(ctx context.Context, name string) (TransactionCategoryD
 			customerror.InvalidAction,
 		)
 	}
-	uuid, err := uuid.NewUUID()
+	uuid, err := uuid.NewRandom()
 	if err != nil {
 		return TransactionCategoryDetail{}, customerror.NewError(
 			"something went wrong",

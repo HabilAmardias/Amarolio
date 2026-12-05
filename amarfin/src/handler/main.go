@@ -64,6 +64,18 @@ func WriteJSON(res any, statusCode int, w http.ResponseWriter) error {
 	return nil
 }
 
+func ConvertQueryToInt(key string, r *http.Request) (int, error) {
+	v, err := strconv.Atoi(r.URL.Query().Get(key))
+	if err != nil {
+		return 0, customerror.NewError(
+			"invalid input",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+	return v, nil
+}
+
 func ReadJSON(req any, r *http.Request) error {
 	b, err := io.ReadAll(r.Body)
 	if err != nil {
