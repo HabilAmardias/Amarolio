@@ -3,6 +3,7 @@ package transactions
 import (
 	"amarfin/src/customerror"
 	"amarfin/src/db"
+	"amarfin/src/usecase"
 	"context"
 	"errors"
 
@@ -18,16 +19,87 @@ type TransactionCategoryRepository interface {
 
 type TransactionCategoryRepositoryFactory func(db.DBTX) TransactionCategoryRepository
 
-type UseCase struct {
+type Usecase struct {
 	dbHandle                             *db.DBHandle
 	transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory
 }
 
-func NewUseCase(db *db.DBHandle, transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory) *UseCase {
-	return &UseCase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
+func NewUsecase(db *db.DBHandle, transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory) *Usecase {
+	return &Usecase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
 }
 
-func (tus *UseCase) Delete(
+func (tus *Usecase) Update(
+	ctx context.Context,
+	userID string,
+	amount *uint64,
+	categoryID *string,
+	desc *string,
+	id string,
+) (TransactionDetail, error) {
+	var (
+		err  error
+		t    Transaction
+		name *string = nil
+	)
+
+	if err := usecase.WithTransaction(tus.dbHandle, func(tx db.DBTX) error {
+		r := NewRepository(tx)
+
+		t, err = r.FindByID(ctx, id, true)
+		if err != nil {
+			return err
+		}
+
+		if t.SchedulerID != nil {
+			return customerror.NewError(
+				"scheduled transaction cannot be updated",
+				errors.New("scheduled transaction cannot be updated"),
+				customerror.InvalidAction,
+			)
+		}
+
+		if t.ScheduledFor != nil {
+			return customerror.NewError(
+				"scheduled transaction cannot be updated",
+				errors.New("scheduled transaction cannot be updated"),
+				customerror.InvalidAction,
+			)
+		}
+
+		if t.UserID != userID {
+			return customerror.NewError(
+				"forbidden",
+				errors.New("transaction does not belong to the user"),
+				customerror.ForbiddenAction,
+			)
+		}
+
+		if categoryID != nil {
+			tcr := tus.transactionCategoryRepositoryFactory(tx)
+			found, err := tcr.FindNameByID(ctx, *categoryID)
+			if err != nil {
+				return err
+			}
+			name = &found
+		}
+
+		t, err = r.Update(ctx, id, amount, categoryID, desc)
+		return err
+	}); err != nil {
+		return TransactionDetail{}, err
+	}
+
+	return TransactionDetail{
+		ID:                      t.ID,
+		Amount:                  t.Amount,
+		UserID:                  t.UserID,
+		Description:             t.Description,
+		TransactionCategoryID:   t.TransactionCategoryID,
+		TransactionCategoryName: name,
+	}, nil
+}
+
+func (tus *Usecase) Delete(
 	ctx context.Context,
 	id string,
 	userID string,
@@ -52,7 +124,7 @@ func (tus *UseCase) Delete(
 
 	tr := NewRepository(tus.dbHandle)
 
-	t, err := tr.FindByID(ctx, id)
+	t, err := tr.FindByID(ctx, id, false)
 	if err != nil {
 		return err
 	}
@@ -67,11 +139,11 @@ func (tus *UseCase) Delete(
 	return tr.Delete(ctx, id)
 }
 
-func (tus *UseCase) Create(
+func (tus *Usecase) Create(
 	ctx context.Context,
 	amount uint64,
 	userID string,
-	transactionCategoryID string,
+	transactionCategoryID *string,
 	description string,
 	schedulerID *string,
 	scheduledFor *string,
@@ -85,27 +157,22 @@ func (tus *UseCase) Create(
 			customerror.CommonErr,
 		)
 	}
-	idParsed := id.String()
-
-	if err := uuid.Validate(userID); err != nil {
-		return TransactionDetail{}, customerror.NewError(
-			"invalid user",
-			err,
-			customerror.Unauthenticate,
-		)
-	}
 
 	tcr := tus.transactionCategoryRepositoryFactory(tus.dbHandle)
 	tr := NewRepository(tus.dbHandle)
 
-	categoryName, err := tcr.FindNameByID(ctx, transactionCategoryID)
-	if err != nil {
-		return TransactionDetail{}, err
+	var categoryName *string = nil
+	if transactionCategoryID != nil {
+		found, err := tcr.FindNameByID(ctx, *transactionCategoryID)
+		if err != nil {
+			return TransactionDetail{}, err
+		}
+		categoryName = &found
 	}
 
 	t, err := tr.Create(
 		ctx,
-		idParsed,
+		id.String(),
 		amount,
 		userID,
 		transactionCategoryID,
@@ -121,8 +188,8 @@ func (tus *UseCase) Create(
 		ID:                      t.ID,
 		Amount:                  t.Amount,
 		UserID:                  t.UserID,
-		TransactionCategoryID:   &transactionCategoryID,
-		TransactionCategoryName: &categoryName,
+		TransactionCategoryID:   transactionCategoryID,
+		TransactionCategoryName: categoryName,
 		Description:             t.Description,
 	}, nil
 }

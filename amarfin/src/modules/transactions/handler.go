@@ -20,10 +20,18 @@ type UseCaseItf interface {
 		ctx context.Context,
 		amount uint64,
 		userID string,
-		transactionCategoryID string,
+		transactionCategoryID *string,
 		description string,
 		schedulerID *string,
 		scheduledFor *string,
+	) (TransactionDetail, error)
+	Update(
+		ctx context.Context,
+		userID string,
+		amount *uint64,
+		categoryID *string,
+		desc *string,
+		id string,
 	) (TransactionDetail, error)
 }
 
@@ -33,6 +41,41 @@ type Handler struct {
 
 func NewHandler(tus UseCaseItf) *Handler {
 	return &Handler{tus}
+}
+
+func (th *Handler) Update(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if err := uuid.Validate(id); err != nil {
+		r = handler.Error(customerror.NewError(
+			"invalid id",
+			err,
+			customerror.InvalidAction,
+		), r)
+		return
+	}
+	uid, err := handler.GetAuth(r)
+	if err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+	var req UpdateReq
+	if err := handler.ReadJSON(&req, r); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+	td, err := th.tus.Update(r.Context(), uid, req.Amount, req.TransactionCategoryID, req.Description, id)
+	if err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+	res := dto.ServerResponse[TransactionDetailRes]{
+		Success: true,
+		Data:    TransactionDetailRes(td),
+	}
+	if err := handler.WriteJSON(res, http.StatusOK, w); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
 }
 
 func (th *Handler) Delete(w http.ResponseWriter, r *http.Request) {

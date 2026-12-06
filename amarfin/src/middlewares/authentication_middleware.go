@@ -19,8 +19,7 @@ func (am *AuthenticationMiddleware) Run(f http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			uid := r.Header.Get(constant.X_USER_ID)
-			_, err := uuid.Parse(uid)
-			if err != nil {
+			if err := uuid.Validate(uid); err != nil {
 				r = handler.Error(err, r)
 				return
 			}

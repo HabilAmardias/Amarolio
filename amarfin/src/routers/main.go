@@ -41,31 +41,32 @@ func (ar *AppRouter) SetupPrivateRouter() {
 		constant.CREATE_PRIVILEGE,
 		constant.TRANSACTION_RESOURCE,
 	).Run(http.HandlerFunc(ar.TransactionHandler.Create))).Methods(http.MethodPost)
-
 	v1.Handle("/transactions/{id}", middlewares.NewAuthorizationMiddleware(
 		ar.DB,
 		constant.DELETE_OWN_PRIVILEGE,
 		constant.TRANSACTION_RESOURCE,
 	).Run(http.HandlerFunc(ar.TransactionHandler.Delete))).Methods(http.MethodDelete)
+	v1.Handle("/transactions/{id}", middlewares.NewAuthorizationMiddleware(
+		ar.DB,
+		constant.UPDATE_OWN_PRIVILEGE,
+		constant.TRANSACTION_RESOURCE,
+	).Run(http.HandlerFunc(ar.TransactionHandler.Update))).Methods(http.MethodPatch)
 
 	v1.Handle("/categories", middlewares.NewAuthorizationMiddleware(
 		ar.DB,
 		constant.CREATE_PRIVILEGE,
 		constant.TRANSACTION_CATEGORY_RESOURCE,
 	).Run(http.HandlerFunc(ar.TransactionCategoryHandler.Create))).Methods(http.MethodPost)
-
 	v1.Handle("/categories/{id}", middlewares.NewAuthorizationMiddleware(
 		ar.DB,
 		constant.DELETE_ALL_PRIVILEGE,
 		constant.TRANSACTION_CATEGORY_RESOURCE,
 	).Run(http.HandlerFunc(ar.TransactionCategoryHandler.Delete))).Methods(http.MethodDelete)
-
 	v1.Handle("/categories/{id}", middlewares.NewAuthorizationMiddleware(
 		ar.DB,
 		constant.UPDATE_ALL_PRIVILEGE,
 		constant.TRANSACTION_CATEGORY_RESOURCE,
 	).Run(http.HandlerFunc(ar.TransactionCategoryHandler.Update))).Methods(http.MethodPatch)
-
 	v1.Handle("/categories", middlewares.NewAuthorizationMiddleware(
 		ar.DB,
 		constant.READ_ALL_PRIVILEGE,

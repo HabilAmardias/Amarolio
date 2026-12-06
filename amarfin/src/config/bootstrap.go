@@ -18,7 +18,7 @@ func Bootstrap(m *mux.Router, handle *db.DBHandle, lg *zap.SugaredLogger) {
 		return transactions.NewRepository(h)
 	}
 
-	tuc := transactions.NewUseCase(handle, tcr)
+	tuc := transactions.NewUsecase(handle, tcr)
 	truc := transactioncategories.NewUsecase(handle, tr)
 
 	th := transactions.NewHandler(tuc)
