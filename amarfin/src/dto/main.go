@@ -15,6 +15,10 @@ type (
 		Field   string `json:"field"`
 		Message string `json:"message"`
 	}
+	CursorReq struct {
+		Limit  int     `validate:"gte=1,lte=25"`
+		LastID *string `validate:"omitempty,uuid"`
+	}
 	OffsetReq struct {
 		Page  int `validate:"gte=1"`
 		Limit int `validate:"gte=1,lte=25"`
@@ -23,10 +27,19 @@ type (
 		Key   string `json:"key"`
 		Value any    `json:"value"`
 	}
+	CursorPaginationInfo struct {
+		Limit      int          `json:"limit"`
+		NextLastID string       `json:"next_last_id"`
+		Filter     []FilterInfo `json:"filter,omitempty"`
+	}
 	OffsetPaginationInfo struct {
 		Page   int          `json:"page"`
 		Limit  int          `json:"limit"`
 		Filter []FilterInfo `json:"filter,omitempty"`
+	}
+	CursorRes[T any] struct {
+		List           []T                  `json:"list"`
+		PaginationInfo CursorPaginationInfo `json:"pagination_info"`
 	}
 	OffsetRes[T any] struct {
 		List           []T                  `json:"list"`

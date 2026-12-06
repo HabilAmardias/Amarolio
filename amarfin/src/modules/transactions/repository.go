@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 )
 
@@ -15,6 +16,58 @@ type Repository struct {
 
 func NewRepository(handle db.DBTX) *Repository {
 	return &Repository{handle}
+}
+
+func (tr *Repository) GetTransactionList(ctx context.Context, userID string, limit int, lastCreatedAt *int64) ([]TransactionDetail, error) {
+	args := []any{userID}
+	query := `
+	SELECT
+		t.id,
+		t.amount,
+		t.user_id,
+		t.description,
+		t.transaction_category_id,
+		tc.category_name
+	FROM transactions t
+	LEFT JOIN transaction_categories tc ON t.transaction_category_id = tc.id
+	WHERE t.user_id = $1 AND t.deleted_at IS NULL
+	`
+	if lastCreatedAt != nil {
+		args = append(args, *lastCreatedAt)
+		query += fmt.Sprintf(" AND created_at < $%d", len(args)-1)
+	}
+	args = append(args, limit)
+	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", len(args)-1)
+
+	tds := make([]TransactionDetail, limit)
+	rows, err := tr.handle.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	for rows.Next() {
+		var td TransactionDetail
+		if err := rows.Scan(
+			&td.ID,
+			&td.Amount,
+			&td.UserID,
+			&td.Description,
+			&td.TransactionCategoryID,
+			&td.TransactionCategoryName,
+		); err != nil {
+			return nil, customerror.NewError(
+				"something went wrong",
+				err,
+				customerror.DatabaseExecutionErr,
+			)
+		}
+		tds = append(tds, td)
+	}
+
+	return tds, nil
 }
 
 func (tr *Repository) GetSumOfIncomeByRangeAndCategory(ctx context.Context, userID string, startEpoch int64, endEpoch int64) ([]TransactionAmountByCategory, error) {

@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 )
@@ -99,6 +100,7 @@ type UsecaseItf interface {
 		timeZone string,
 		userID string,
 	) (int64, error)
+	GetTransactionList(ctx context.Context, userID string, lastID *string, limit int) ([]TransactionDetail, error)
 }
 
 type Handler struct {
@@ -107,6 +109,64 @@ type Handler struct {
 
 func NewHandler(tus UsecaseItf) *Handler {
 	return &Handler{tus}
+}
+
+func (th *Handler) GetTransactionList(w http.ResponseWriter, r *http.Request) {
+	uid, err := handler.GetAuth(r)
+	if err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+
+	limit, err := handler.ConvertQueryToInt("limit", r)
+	if err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+
+	var lastID *string = nil
+
+	val := r.URL.Query().Get("last_id")
+	if len(val) > 0 {
+		lastID = &val
+	}
+
+	validate := validator.New()
+	req := dto.CursorReq{
+		LastID: lastID,
+		Limit:  limit,
+	}
+	if err := validate.Struct(req); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+
+	tds, err := th.tus.GetTransactionList(r.Context(), uid, req.LastID, req.Limit)
+	if err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+
+	els := make([]TransactionDetailRes, len(tds))
+	for _, v := range tds {
+		els = append(els, TransactionDetailRes(v))
+	}
+
+	res := dto.ServerResponse[dto.CursorRes[TransactionDetailRes]]{
+		Success: true,
+		Data: dto.CursorRes[TransactionDetailRes]{
+			List: els,
+			PaginationInfo: dto.CursorPaginationInfo{
+				Limit:      req.Limit,
+				NextLastID: els[len(els)-1].ID,
+			},
+		},
+	}
+
+	if err := handler.WriteJSON(res, http.StatusOK, w); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
 }
 
 func (th *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
@@ -209,31 +269,32 @@ func (th *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	todayIncomeGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	todayIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(todayIncomeGroupedByCategory))
 	for _, v := range todayIncomeGroupedByCategory {
 		todayIncomeGroupedByCategoryRes = append(todayIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	todayExpenseGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	todayExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(todayExpenseGroupedByCategory))
 	for _, v := range todayExpenseGroupedByCategory {
 		todayExpenseGroupedByCategoryRes = append(todayExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisWeekIncomeGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	thisWeekIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisWeekIncomeGroupedByCategory))
 	for _, v := range thisWeekIncomeGroupedByCategory {
 		thisWeekIncomeGroupedByCategoryRes = append(thisWeekIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisWeekExpenseGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	thisWeekExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisWeekExpenseGroupedByCategory))
 	for _, v := range thisWeekExpenseGroupedByCategory {
 		thisWeekExpenseGroupedByCategoryRes = append(thisWeekExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisMonthIncomeGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	thisMonthIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisMonthIncomeGroupedByCategory))
 	for _, v := range thisMonthIncomeGroupedByCategory {
 		thisMonthIncomeGroupedByCategoryRes = append(thisMonthIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
-	thisMonthExpenseGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+
+	thisMonthExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisMonthExpenseGroupedByCategory))
 	for _, v := range thisMonthExpenseGroupedByCategory {
 		thisMonthExpenseGroupedByCategoryRes = append(thisMonthExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}

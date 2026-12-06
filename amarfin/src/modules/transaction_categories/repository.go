@@ -30,7 +30,7 @@ func (tcr *Repository) GetList(ctx context.Context, search string, page int, lim
 	WHERE deleted_at IS NULL
 
 	`
-	tcs := []TransactionCategory{}
+	tcs := make([]TransactionCategory, limit)
 	args := []any{}
 	if len(search) > 0 {
 		args = append(args, search)

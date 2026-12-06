@@ -29,6 +29,28 @@ func NewUsecase(db *db.DBHandle, transactionCategoryRepositoryFactory Transactio
 	return &Usecase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
 }
 
+func (tus *Usecase) GetTransactionList(ctx context.Context, userID string, lastID *string, limit int) ([]TransactionDetail, error) {
+	r := NewRepository(tus.dbHandle)
+
+	var lastCreatedAt *int64 = nil
+	if lastID != nil {
+		t, err := r.FindByID(ctx, *lastID, false)
+		if err != nil {
+			return nil, err
+		}
+		if t.UserID != userID {
+			return nil, customerror.NewError(
+				"forbidden",
+				errors.New("transaction does not belong to the user"),
+				customerror.ForbiddenAction,
+			)
+		}
+		lastCreatedAt = &t.CreatedAt
+	}
+
+	return r.GetTransactionList(ctx, userID, limit, lastCreatedAt)
+}
+
 func (tus *Usecase) GetThisMonthExpenseGroupedByCategory(
 	ctx context.Context,
 	timeZone string,
