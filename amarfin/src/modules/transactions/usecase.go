@@ -28,6 +28,49 @@ func NewUsecase(db *db.DBHandle, transactionCategoryRepositoryFactory Transactio
 	return &Usecase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
 }
 
+func (tus *Usecase) GetDetail(
+	ctx context.Context,
+	id string,
+	userID string,
+) (TransactionDetail, error) {
+	tr := NewRepository(tus.dbHandle)
+
+	t, err := tr.FindByID(
+		ctx,
+		id,
+		false,
+	)
+	if err != nil {
+		return TransactionDetail{}, err
+	}
+	if t.UserID != userID {
+		return TransactionDetail{}, customerror.NewError(
+			"forbidden",
+			errors.New("transaction does not belong to the user"),
+			customerror.ForbiddenAction,
+		)
+	}
+
+	var name *string = nil
+	if t.TransactionCategoryID != nil {
+		tcr := tus.transactionCategoryRepositoryFactory(tus.dbHandle)
+		found, err := tcr.FindNameByID(ctx, *t.TransactionCategoryID)
+		if err != nil {
+			return TransactionDetail{}, err
+		}
+		name = &found
+	}
+
+	return TransactionDetail{
+		ID:                      t.ID,
+		UserID:                  t.UserID,
+		Amount:                  t.Amount,
+		Description:             t.Description,
+		TransactionCategoryID:   t.TransactionCategoryID,
+		TransactionCategoryName: name,
+	}, nil
+}
+
 func (tus *Usecase) Update(
 	ctx context.Context,
 	userID string,
@@ -157,12 +200,11 @@ func (tus *Usecase) Create(
 			customerror.CommonErr,
 		)
 	}
-
-	tcr := tus.transactionCategoryRepositoryFactory(tus.dbHandle)
 	tr := NewRepository(tus.dbHandle)
 
 	var categoryName *string = nil
 	if transactionCategoryID != nil {
+		tcr := tus.transactionCategoryRepositoryFactory(tus.dbHandle)
 		found, err := tcr.FindNameByID(ctx, *transactionCategoryID)
 		if err != nil {
 			return TransactionDetail{}, err
