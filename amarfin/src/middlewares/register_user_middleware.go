@@ -26,7 +26,8 @@ func (rum *RegisterUserMiddleware) Run(f http.Handler) http.Handler {
 			return
 		}
 
-		if uid == os.Getenv("ADMIN_ID") {
+		auid, exist := os.LookupEnv("ADMIN_ID")
+		if exist && uid == auid {
 			role = constant.ADMIN_ROLE
 		}
 

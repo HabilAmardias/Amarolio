@@ -21,7 +21,7 @@ func (tsr *TransactionSchedulerRepository) Delete(ctx context.Context, id string
 	SET deleted_at = $1
 	WHERE id = $2 AND deleted_at IS NULL
 	`
-	_, err := tsr.handle.ExecContext(ctx, query, time.Now().String(), id)
+	_, err := tsr.handle.ExecContext(ctx, query, time.Now().Unix(), id)
 	if err != nil {
 		return customerror.NewError(
 			"something went wrong",
@@ -41,17 +41,16 @@ func (tsr *TransactionSchedulerRepository) Create(
 	localTime string,
 	startAt string,
 	endAt *string,
-	amount uint64,
+	amount int64,
 	userID string,
 	description string,
 	nextRunAt string,
 ) (TransactionScheduler, error) {
 	ts := TransactionScheduler{}
-	now := time.Now().String()
 	query := `
-	INSERT INTO transaction_schedulers (id, frequency, date_of_month, timezone, local_time, start_at, end_at, amount, user_id, description, next_run_at, created_at, updated_at, deleted_at)
+	INSERT INTO transaction_schedulers (id, frequency, date_of_month, timezone, local_time, start_at, end_at, amount, user_id, description, next_run_at)
 	VALUES
-	($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+	($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 	RETURNING id, frequency, date_of_month, timezone, local_time, start_at, end_at, amount, user_id, description, next_run_at, created_at, updated_at, deleted_at
 	`
 	if err := tsr.handle.QueryRowContext(
@@ -68,9 +67,6 @@ func (tsr *TransactionSchedulerRepository) Create(
 		userID,
 		description,
 		nextRunAt,
-		now,
-		now,
-		nil,
 	).Scan(
 		&ts.ID,
 		&ts.Frequency,

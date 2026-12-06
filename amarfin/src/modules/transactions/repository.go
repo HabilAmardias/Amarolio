@@ -17,8 +17,126 @@ func NewRepository(handle db.DBTX) *Repository {
 	return &Repository{handle}
 }
 
-func (tr *Repository) Update(ctx context.Context, id string, amount *uint64, categoryID *string, desc *string) (Transaction, error) {
-	now := time.Now().String()
+func (tr *Repository) GetSumOfIncomeByRangeAndCategory(ctx context.Context, userID string, startEpoch int64, endEpoch int64) ([]TransactionAmountByCategory, error) {
+	var els []TransactionAmountByCategory = []TransactionAmountByCategory{}
+	query := `
+	SELECT
+		COALESCE(SUM(t.amount), 0),
+		t.transaction_category_id,
+		tc.category_name
+	FROM transactions t
+	LEFT JOIN transaction_categories tc ON tc.id = t.transaction_category_id
+	WHERE t.amount > 0 AND t.created_at >= $1 AND t.created_at <= $2 AND t.user_id = $3 AND t.deleted_at IS NULL
+	GROUP BY t.transaction_category_id, tc.category_name
+	`
+	rows, err := tr.handle.QueryContext(ctx, query, startEpoch, endEpoch, userID)
+	if err != nil {
+		return nil, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var e TransactionAmountByCategory
+		if err := rows.Scan(
+			&e.Amount,
+			&e.TransactionCategoryID,
+			&e.TransactionCategoryName,
+		); err != nil {
+			return nil, customerror.NewError(
+				"something went wrong",
+				err,
+				customerror.DatabaseExecutionErr,
+			)
+		}
+		els = append(els, e)
+	}
+	return els, nil
+}
+
+func (tr *Repository) GetSumOfExpenseByRangeAndCategory(ctx context.Context, userID string, startEpoch int64, endEpoch int64) ([]TransactionAmountByCategory, error) {
+	var els []TransactionAmountByCategory = []TransactionAmountByCategory{}
+	query := `
+	SELECT
+		COALESCE(SUM(t.amount), 0),
+		t.transaction_category_id,
+		tc.category_name
+	FROM transactions t
+	LEFT JOIN transaction_categories tc ON tc.id = t.transaction_category_id
+	WHERE t.amount < 0 AND t.created_at >= $1 AND t.created_at <= $2 AND t.user_id = $3 AND t.deleted_at IS NULL
+	GROUP BY t.transaction_category_id, tc.category_name
+	`
+	rows, err := tr.handle.QueryContext(ctx, query, startEpoch, endEpoch, userID)
+	if err != nil {
+		return nil, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var e TransactionAmountByCategory
+		if err := rows.Scan(
+			&e.Amount,
+			&e.TransactionCategoryID,
+			&e.TransactionCategoryName,
+		); err != nil {
+			return nil, customerror.NewError(
+				"something went wrong",
+				err,
+				customerror.DatabaseExecutionErr,
+			)
+		}
+		els = append(els, e)
+	}
+	return els, nil
+}
+
+func (tr *Repository) GetSumOfExpenseByRange(ctx context.Context, userID string, startEpoch int64, endEpoch int64) (int64, error) {
+	var totalAmount int64 = 0
+	query := `
+	SELECT
+		COALESCE(SUM(amount), 0)
+	FROM transactions
+	WHERE amount < 0 AND created_at >= $1 AND created_at <= $2 AND user_id = $3 AND deleted_at IS NULL
+	`
+	if err := tr.handle.QueryRowContext(ctx, query, startEpoch, endEpoch, userID).Scan(
+		&totalAmount,
+	); err != nil {
+		return totalAmount, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	return totalAmount, nil
+}
+
+func (tr *Repository) GetSumOfIncomeByRange(ctx context.Context, userID string, startEpoch int64, endEpoch int64) (int64, error) {
+	var totalAmount int64 = 0
+	query := `
+	SELECT
+		COALESCE(SUM(amount), 0)
+	FROM transactions
+	WHERE amount > 0 AND created_at >= $1 AND created_at <= $2 AND user_id = $3 AND deleted_at IS NULL
+	`
+	if err := tr.handle.QueryRowContext(ctx, query, startEpoch, endEpoch, userID).Scan(
+		&totalAmount,
+	); err != nil {
+		return totalAmount, customerror.NewError(
+			"something went wrong",
+			err,
+			customerror.DatabaseExecutionErr,
+		)
+	}
+	return totalAmount, nil
+}
+
+func (tr *Repository) Update(ctx context.Context, id string, amount *int64, categoryID *string, desc *string) (Transaction, error) {
+	now := time.Now().Unix()
 	query := `
 	UPDATE transactions
 	SET
@@ -52,7 +170,7 @@ func (tr *Repository) Update(ctx context.Context, id string, amount *uint64, cat
 }
 
 func (tr *Repository) DeleteRelatedTransactionCategory(ctx context.Context, categoryID string) error {
-	now := time.Now().String()
+	now := time.Now().Unix()
 	query := `
 	UPDATE transactions
 	SET transaction_category_id = NULL and updated_at = $1
@@ -118,7 +236,7 @@ func (tr *Repository) FindByID(ctx context.Context, id string, lock bool) (Trans
 }
 
 func (tr *Repository) Delete(ctx context.Context, id string) error {
-	now := time.Now().String()
+	now := time.Now().Unix()
 	query := `
 	UPDATE transactions
 	SET deleted_at = $1
@@ -138,7 +256,7 @@ func (tr *Repository) Delete(ctx context.Context, id string) error {
 func (tr *Repository) Create(
 	ctx context.Context,
 	id string,
-	amount uint64,
+	amount int64,
 	userID string,
 	transactionCategoryID *string,
 	description string,
@@ -146,12 +264,11 @@ func (tr *Repository) Create(
 	scheduledFor *string,
 ) (Transaction, error) {
 	t := Transaction{}
-	now := time.Now().String()
 
 	query := `
-	INSERT INTO transactions (id, amount, user_id, transaction_category_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at)
+	INSERT INTO transactions (id, amount, user_id, transaction_category_id, description, scheduler_id, scheduled_for)
 	VALUES
-	($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+	($1, $2, $3, $4, $5, $6, $7)
 	RETURNING id, amount, user_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at
 	`
 
@@ -165,9 +282,6 @@ func (tr *Repository) Create(
 		description,
 		schedulerID,
 		scheduledFor,
-		now,
-		now,
-		nil,
 	).Scan(
 		&t.ID,
 		&t.Amount,

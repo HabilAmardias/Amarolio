@@ -6,6 +6,7 @@ import (
 	"amarfin/src/usecase"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -26,6 +27,482 @@ type Usecase struct {
 
 func NewUsecase(db *db.DBHandle, transactionCategoryRepositoryFactory TransactionCategoryRepositoryFactory) *Usecase {
 	return &Usecase{dbHandle: db, transactionCategoryRepositoryFactory: transactionCategoryRepositoryFactory}
+}
+
+func (tus *Usecase) GetThisMonthExpenseGroupedByCategory(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) ([]TransactionAmountByCategory, error) {
+	var totalAmount []TransactionAmountByCategory = []TransactionAmountByCategory{}
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	// 1st day of current month at 00:00:00 in client's timezone
+	monthStart := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		1,
+		0, 0, 0, 0,
+		loc,
+	)
+
+	// last day of current month at 23:59:59 in client's timezone
+	monthEnd := time.Date(
+		clientTime.Year(),
+		clientTime.Month()+1,
+		0,
+		23, 59, 59, 0,
+		loc,
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfExpenseByRangeAndCategory(ctx, userID, monthStart.Unix(), monthEnd.Unix())
+}
+
+func (tus *Usecase) GetThisMonthIncomeGroupedByCategory(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) ([]TransactionAmountByCategory, error) {
+	var totalAmount []TransactionAmountByCategory = []TransactionAmountByCategory{}
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	// 1st day of current month at 00:00:00 in client's timezone
+	monthStart := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		1,
+		0, 0, 0, 0,
+		loc,
+	)
+
+	// last day of current month at 23:59:59 in client's timezone
+	monthEnd := time.Date(
+		clientTime.Year(),
+		clientTime.Month()+1,
+		0,
+		23, 59, 59, 0,
+		loc,
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfIncomeByRangeAndCategory(ctx, userID, monthStart.Unix(), monthEnd.Unix())
+}
+
+func (tus *Usecase) GetThisWeekExpenseGroupedByCategory(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) ([]TransactionAmountByCategory, error) {
+	var totalAmount []TransactionAmountByCategory = []TransactionAmountByCategory{}
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	daysSinceMonday := (int(clientTime.Weekday()) + 6) % 7
+	monday := clientTime.AddDate(0, 0, -daysSinceMonday)
+
+	mondayStart := time.Date(
+		monday.Year(),
+		monday.Month(),
+		monday.Day(),
+		0,
+		0,
+		0,
+		0,
+		monday.Location(),
+	) // start of week (monday) client time 00:00
+
+	sundayStart := mondayStart.AddDate(0, 0, 6) // end of week (sunday) client time 23:59
+	sundayEnd := time.Date(
+		sundayStart.Year(),
+		sundayStart.Month(),
+		sundayStart.Day(),
+		23, 59, 59, 0,
+		sundayStart.Location(),
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfExpenseByRangeAndCategory(ctx, userID, mondayStart.Unix(), sundayEnd.Unix())
+}
+
+func (tus *Usecase) GetThisWeekIncomeGroupedByCategory(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) ([]TransactionAmountByCategory, error) {
+	var totalAmount []TransactionAmountByCategory = []TransactionAmountByCategory{}
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	daysSinceMonday := (int(clientTime.Weekday()) + 6) % 7
+	monday := clientTime.AddDate(0, 0, -daysSinceMonday)
+
+	mondayStart := time.Date(
+		monday.Year(),
+		monday.Month(),
+		monday.Day(),
+		0,
+		0,
+		0,
+		0,
+		monday.Location(),
+	) // start of week (monday) client time 00:00
+
+	sundayStart := mondayStart.AddDate(0, 0, 6) // end of week (sunday) client time 23:59
+	sundayEnd := time.Date(
+		sundayStart.Year(),
+		sundayStart.Month(),
+		sundayStart.Day(),
+		23, 59, 59, 0,
+		sundayStart.Location(),
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfIncomeByRangeAndCategory(ctx, userID, mondayStart.Unix(), sundayEnd.Unix())
+}
+
+func (tus *Usecase) GetTodayExpenseGroupedByCategory(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) ([]TransactionAmountByCategory, error) {
+	var totalAmount []TransactionAmountByCategory = []TransactionAmountByCategory{}
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	startOfDay := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		clientTime.Day(),
+		0,
+		0,
+		0,
+		0,
+		clientTime.Location(),
+	) // today client time 00:00
+	endOfDay := startOfDay.Add(23 * time.Hour).Add(59 * time.Minute).Add(59 * time.Second) // today client time 23:59
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfExpenseByRangeAndCategory(ctx, userID, startOfDay.Unix(), endOfDay.Unix())
+}
+
+func (tus *Usecase) GetTodayIncomeGroupedByCategory(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) ([]TransactionAmountByCategory, error) {
+	var totalAmount []TransactionAmountByCategory = []TransactionAmountByCategory{}
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	startOfDay := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		clientTime.Day(),
+		0,
+		0,
+		0,
+		0,
+		clientTime.Location(),
+	) // today client time 00:00
+	endOfDay := startOfDay.Add(23 * time.Hour).Add(59 * time.Minute).Add(59 * time.Second) // today client time 23:59
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfIncomeByRangeAndCategory(ctx, userID, startOfDay.Unix(), endOfDay.Unix())
+}
+
+func (tus *Usecase) GetThisMonthExpense(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) (int64, error) {
+	var totalAmount int64 = 0
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	// 1st day of current month at 00:00:00 in client's timezone
+	monthStart := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		1,
+		0, 0, 0, 0,
+		loc,
+	)
+
+	// last day of current month at 23:59:59 in client's timezone
+	monthEnd := time.Date(
+		clientTime.Year(),
+		clientTime.Month()+1,
+		0,
+		23, 59, 59, 0,
+		loc,
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfExpenseByRange(ctx, userID, monthStart.Unix(), monthEnd.Unix())
+}
+
+func (tus *Usecase) GetThisMonthIncome(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) (int64, error) {
+	var totalAmount int64 = 0
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	// 1st day of current month at 00:00:00 in client's timezone
+	monthStart := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		1,
+		0, 0, 0, 0,
+		loc,
+	)
+
+	// last day of current month at 23:59:59 in client's timezone
+	monthEnd := time.Date(
+		clientTime.Year(),
+		clientTime.Month()+1,
+		0,
+		23, 59, 59, 0,
+		loc,
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfIncomeByRange(ctx, userID, monthStart.Unix(), monthEnd.Unix())
+}
+
+func (tus *Usecase) GetThisWeekExpense(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) (int64, error) {
+	var totalAmount int64 = 0
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	daysSinceMonday := (int(clientTime.Weekday()) + 6) % 7
+	monday := clientTime.AddDate(0, 0, -daysSinceMonday)
+
+	mondayStart := time.Date(
+		monday.Year(),
+		monday.Month(),
+		monday.Day(),
+		0,
+		0,
+		0,
+		0,
+		monday.Location(),
+	) // start of week (monday) client time 00:00
+
+	sundayStart := mondayStart.AddDate(0, 0, 6) // end of week (sunday) client time 23:59
+	sundayEnd := time.Date(
+		sundayStart.Year(),
+		sundayStart.Month(),
+		sundayStart.Day(),
+		23, 59, 59, 0,
+		sundayStart.Location(),
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfExpenseByRange(ctx, userID, mondayStart.Unix(), sundayEnd.Unix())
+}
+
+func (tus *Usecase) GetThisWeekIncome(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) (int64, error) {
+	var totalAmount int64 = 0
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	daysSinceMonday := (int(clientTime.Weekday()) + 6) % 7
+	monday := clientTime.AddDate(0, 0, -daysSinceMonday)
+
+	mondayStart := time.Date(
+		monday.Year(),
+		monday.Month(),
+		monday.Day(),
+		0,
+		0,
+		0,
+		0,
+		monday.Location(),
+	) // start of week (monday) client time 00:00
+
+	sundayStart := mondayStart.AddDate(0, 0, 6) // end of week (sunday) client time 23:59
+	sundayEnd := time.Date(
+		sundayStart.Year(),
+		sundayStart.Month(),
+		sundayStart.Day(),
+		23, 59, 59, 0,
+		sundayStart.Location(),
+	)
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfIncomeByRange(ctx, userID, mondayStart.Unix(), sundayEnd.Unix())
+}
+
+func (tus *Usecase) GetTodayExpense(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) (int64, error) {
+	var totalAmount int64 = 0
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	startOfDay := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		clientTime.Day(),
+		0,
+		0,
+		0,
+		0,
+		clientTime.Location(),
+	) // today client time 00:00
+	endOfDay := startOfDay.Add(23 * time.Hour).Add(59 * time.Minute).Add(59 * time.Second) // today client time 23:59
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfExpenseByRange(ctx, userID, startOfDay.Unix(), endOfDay.Unix())
+}
+
+func (tus *Usecase) GetTodayIncome(
+	ctx context.Context,
+	timeZone string,
+	userID string,
+) (int64, error) {
+	var totalAmount int64 = 0
+
+	loc, err := time.LoadLocation(timeZone)
+	if err != nil {
+		return totalAmount, customerror.NewError(
+			"invalid timezone",
+			err,
+			customerror.InvalidAction,
+		)
+	}
+
+	clientTime := time.Now().UTC().In(loc)
+
+	startOfDay := time.Date(
+		clientTime.Year(),
+		clientTime.Month(),
+		clientTime.Day(),
+		0,
+		0,
+		0,
+		0,
+		clientTime.Location(),
+	) // today client time 00:00
+	endOfDay := startOfDay.Add(23 * time.Hour).Add(59 * time.Minute).Add(59 * time.Second) // today client time 23:59
+
+	tr := NewRepository(tus.dbHandle)
+	return tr.GetSumOfIncomeByRange(ctx, userID, startOfDay.Unix(), endOfDay.Unix())
 }
 
 func (tus *Usecase) GetDetail(
@@ -74,7 +551,7 @@ func (tus *Usecase) GetDetail(
 func (tus *Usecase) Update(
 	ctx context.Context,
 	userID string,
-	amount *uint64,
+	amount *int64,
 	categoryID *string,
 	desc *string,
 	id string,
@@ -184,7 +661,7 @@ func (tus *Usecase) Delete(
 
 func (tus *Usecase) Create(
 	ctx context.Context,
-	amount uint64,
+	amount int64,
 	userID string,
 	transactionCategoryID *string,
 	description string,

@@ -17,9 +17,9 @@ type (
 	}
 
 	AuditTimestamp struct {
-		CreatedAt string
-		UpdatedAt string
-		DeletedAt *string
+		CreatedAt int64
+		UpdatedAt int64
+		DeletedAt *int64
 	}
 )
 

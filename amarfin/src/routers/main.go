@@ -36,6 +36,11 @@ func (ar *AppRouter) SetupPrivateRouter() {
 	v1.Use(middlewares.NewAuthenticationMiddleware().Run)
 	v1.Use(middlewares.NewRegisterUserMiddleware(ar.DB).Run)
 
+	v1.Handle("/transactions/dashboard", middlewares.NewAuthorizationMiddleware(
+		ar.DB,
+		constant.READ_OWN_PRIVILEGE,
+		constant.TRANSACTION_RESOURCE,
+	).Run(http.HandlerFunc(ar.TransactionHandler.Dashboard))).Methods(http.MethodGet)
 	v1.Handle("/transactions/{id}", middlewares.NewAuthorizationMiddleware(
 		ar.DB,
 		constant.READ_OWN_PRIVILEGE,

@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"golang.org/x/sync/errgroup"
 )
 
 type UsecaseItf interface {
@@ -18,7 +19,7 @@ type UsecaseItf interface {
 	) error
 	Create(
 		ctx context.Context,
-		amount uint64,
+		amount int64,
 		userID string,
 		transactionCategoryID *string,
 		description string,
@@ -28,7 +29,7 @@ type UsecaseItf interface {
 	Update(
 		ctx context.Context,
 		userID string,
-		amount *uint64,
+		amount *int64,
 		categoryID *string,
 		desc *string,
 		id string,
@@ -38,6 +39,66 @@ type UsecaseItf interface {
 		id string,
 		userID string,
 	) (TransactionDetail, error)
+	GetThisMonthExpenseGroupedByCategory(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) ([]TransactionAmountByCategory, error)
+	GetThisMonthIncomeGroupedByCategory(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) ([]TransactionAmountByCategory, error)
+	GetThisWeekExpenseGroupedByCategory(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) ([]TransactionAmountByCategory, error)
+	GetThisWeekIncomeGroupedByCategory(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) ([]TransactionAmountByCategory, error)
+	GetTodayExpenseGroupedByCategory(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) ([]TransactionAmountByCategory, error)
+	GetTodayIncomeGroupedByCategory(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) ([]TransactionAmountByCategory, error)
+	GetThisMonthExpense(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) (int64, error)
+	GetThisMonthIncome(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) (int64, error)
+	GetThisWeekExpense(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) (int64, error)
+	GetThisWeekIncome(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) (int64, error)
+	GetTodayExpense(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) (int64, error)
+	GetTodayIncome(
+		ctx context.Context,
+		timeZone string,
+		userID string,
+	) (int64, error)
 }
 
 type Handler struct {
@@ -46,6 +107,161 @@ type Handler struct {
 
 func NewHandler(tus UsecaseItf) *Handler {
 	return &Handler{tus}
+}
+
+func (th *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
+	uid, err := handler.GetAuth(r)
+	if err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+	var req DashboardReq
+	if err := handler.ReadJSON(&req, r); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+
+	var (
+		todayIncome      int64
+		todayExpense     int64
+		thisWeekIncome   int64
+		thisWeekExpense  int64
+		thisMonthIncome  int64
+		thisMonthExpense int64
+	)
+
+	var (
+		todayIncomeGroupedByCategory      []TransactionAmountByCategory = []TransactionAmountByCategory{}
+		todayExpenseGroupedByCategory     []TransactionAmountByCategory = []TransactionAmountByCategory{}
+		thisWeekIncomeGroupedByCategory   []TransactionAmountByCategory = []TransactionAmountByCategory{}
+		thisWeekExpenseGroupedByCategory  []TransactionAmountByCategory = []TransactionAmountByCategory{}
+		thisMonthIncomeGroupedByCategory  []TransactionAmountByCategory = []TransactionAmountByCategory{}
+		thisMonthExpenseGroupedByCategory []TransactionAmountByCategory = []TransactionAmountByCategory{}
+	)
+
+	g, ctx := errgroup.WithContext(r.Context())
+	// ------ total ----------------
+	g.Go(func() error {
+		var inErr error
+		todayIncome, inErr = th.tus.GetTodayIncome(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		todayExpense, inErr = th.tus.GetTodayExpense(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisWeekIncome, inErr = th.tus.GetThisWeekIncome(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisWeekExpense, inErr = th.tus.GetThisWeekExpense(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisMonthIncome, inErr = th.tus.GetThisMonthIncome(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisMonthExpense, inErr = th.tus.GetThisMonthExpense(ctx, req.Timezone, uid)
+		return inErr
+	})
+
+	// ----- grouped by category -------
+	g.Go(func() error {
+		var inErr error
+		todayIncomeGroupedByCategory, inErr = th.tus.GetTodayIncomeGroupedByCategory(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		todayExpenseGroupedByCategory, inErr = th.tus.GetTodayExpenseGroupedByCategory(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisWeekIncomeGroupedByCategory, inErr = th.tus.GetThisWeekIncomeGroupedByCategory(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisWeekExpenseGroupedByCategory, inErr = th.tus.GetThisWeekExpenseGroupedByCategory(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisMonthIncomeGroupedByCategory, inErr = th.tus.GetThisMonthIncomeGroupedByCategory(ctx, req.Timezone, uid)
+		return inErr
+	})
+	g.Go(func() error {
+		var inErr error
+		thisMonthExpenseGroupedByCategory, inErr = th.tus.GetThisMonthExpenseGroupedByCategory(ctx, req.Timezone, uid)
+		return inErr
+	})
+
+	if err := g.Wait(); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
+
+	todayIncomeGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	for _, v := range todayIncomeGroupedByCategory {
+		todayIncomeGroupedByCategoryRes = append(todayIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
+	}
+
+	todayExpenseGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	for _, v := range todayExpenseGroupedByCategory {
+		todayExpenseGroupedByCategoryRes = append(todayExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
+	}
+
+	thisWeekIncomeGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	for _, v := range thisWeekIncomeGroupedByCategory {
+		thisWeekIncomeGroupedByCategoryRes = append(thisWeekIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
+	}
+
+	thisWeekExpenseGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	for _, v := range thisWeekExpenseGroupedByCategory {
+		thisWeekExpenseGroupedByCategoryRes = append(thisWeekExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
+	}
+
+	thisMonthIncomeGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	for _, v := range thisMonthIncomeGroupedByCategory {
+		thisMonthIncomeGroupedByCategoryRes = append(thisMonthIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
+	}
+	thisMonthExpenseGroupedByCategoryRes := []TransactionAmountByCategoryRes{}
+	for _, v := range thisMonthExpenseGroupedByCategory {
+		thisMonthExpenseGroupedByCategoryRes = append(thisMonthExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
+	}
+
+	result := DashboardRes{
+		TodayIncome:                       todayIncome,
+		TodayExpense:                      todayExpense,
+		ThisWeekIncome:                    thisWeekIncome,
+		ThisWeekExpense:                   thisWeekExpense,
+		ThisMonthIncome:                   thisMonthIncome,
+		ThisMonthExpense:                  thisMonthExpense,
+		TodayIncomeGroupedByCategory:      todayIncomeGroupedByCategoryRes,
+		TodayExpenseGroupedByCategory:     todayExpenseGroupedByCategoryRes,
+		ThisWeekIncomeGroupedByCategory:   thisWeekIncomeGroupedByCategoryRes,
+		ThisWeekExpenseGroupedByCategory:  thisWeekExpenseGroupedByCategoryRes,
+		ThisMonthIncomeGroupedByCategory:  thisMonthIncomeGroupedByCategoryRes,
+		ThisMonthExpenseGroupedByCategory: thisMonthExpenseGroupedByCategoryRes,
+	}
+
+	res := dto.ServerResponse[DashboardRes]{
+		Success: true,
+		Data:    result,
+	}
+
+	if err := handler.WriteJSON(res, http.StatusOK, w); err != nil {
+		r = handler.Error(err, r)
+		return
+	}
 }
 
 func (th *Handler) GetDetail(w http.ResponseWriter, r *http.Request) {

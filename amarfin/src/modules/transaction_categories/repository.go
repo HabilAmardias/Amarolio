@@ -79,7 +79,7 @@ func (tcr *Repository) UpdateName(ctx context.Context, newName string, id string
 	WHERE id = $3 AND deleted_at IS NULL
 	RETURNING id, category_name, created_at, updated_at, deleted_at
 	`
-	now := time.Now().String()
+	now := time.Now().Unix()
 	tc := TransactionCategory{}
 	if err := tcr.handle.QueryRowContext(ctx, query, newName, now, id).Scan(
 		&tc.ID,
@@ -214,7 +214,7 @@ func (tcr *Repository) Delete(
 	ctx context.Context,
 	id string,
 ) error {
-	now := time.Now().String()
+	now := time.Now().Unix()
 	query := `
 	UPDATE transaction_categories
 	SET deleted_at = $1
@@ -237,12 +237,11 @@ func (tcr *Repository) Create(
 	id string,
 	categoryName string,
 ) (TransactionCategory, error) {
-	now := time.Now().String()
 	tc := TransactionCategory{}
 	query := `
-	INSERT INTO transaction_categories (id, category_name, created_at, updated_at)
+	INSERT INTO transaction_categories (id, category_name)
 	VALUES
-	($1, $2, $3, $4)
+	($1, $2)
 	RETURNING id, category_name, created_at, updated_at, deleted_at
 	`
 	if err := tcr.handle.QueryRowContext(
@@ -250,8 +249,6 @@ func (tcr *Repository) Create(
 		query,
 		id,
 		categoryName,
-		now,
-		now,
 	).Scan(
 		&tc.ID,
 		&tc.CategoryName,
