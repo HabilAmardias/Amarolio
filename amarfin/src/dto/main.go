@@ -16,34 +16,35 @@ type (
 		Message string `json:"message"`
 	}
 	CursorReq struct {
-		Limit  int     `validate:"gte=1,lte=25"`
+		Limit  int     `validate:"gte=1,lte=26"`
 		LastID *string `validate:"omitempty,uuid"`
 	}
 	OffsetReq struct {
 		Page  int `validate:"gte=1"`
-		Limit int `validate:"gte=1,lte=25"`
+		Limit int `validate:"gte=1,lte=26"`
 	}
-	FilterInfo struct {
-		Key   string `json:"key"`
+	FilterBy struct {
+		Name  string `json:"name"`
 		Value any    `json:"value"`
 	}
-	CursorPaginationInfo struct {
-		Limit      int          `json:"limit"`
-		NextLastID string       `json:"next_last_id"`
-		Filter     []FilterInfo `json:"filter,omitempty"`
+	SortBy struct {
+		Name   string `json:"name"`
+		Ascend bool   `json:"ascend"`
 	}
-	OffsetPaginationInfo struct {
-		Page   int          `json:"page"`
-		Limit  int          `json:"limit"`
-		Filter []FilterInfo `json:"filter,omitempty"`
+	PageInfo[U any] struct {
+		NextLastID U          `json:"next_last_id,omitempty"`
+		Page       int        `json:"page,omitempty"`
+		Limit      int        `json:"limit"`
+		FilterBy   []FilterBy `json:"filter_by,omitempty"`
+		SortBy     []SortBy   `json:"sort_by,omitempty"`
 	}
-	CursorRes[T any] struct {
-		List           []T                  `json:"list"`
-		PaginationInfo CursorPaginationInfo `json:"pagination_info"`
+	CursorRes[T any, U any] struct {
+		Entries  []T         `json:"entries"`
+		PageInfo PageInfo[U] `json:"page_info"`
 	}
 	OffsetRes[T any] struct {
-		List           []T                  `json:"list"`
-		PaginationInfo OffsetPaginationInfo `json:"pagination_info"`
+		Entries  []T              `json:"entries"`
+		PageInfo PageInfo[string] `json:"page_info"`
 	}
 )
 

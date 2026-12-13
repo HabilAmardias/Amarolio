@@ -3,6 +3,8 @@ package routers
 import (
 	"amarolio-gateway/src/constants"
 	shortenurls "amarolio-gateway/src/domain/shorten_urls"
+	transactioncategories "amarolio-gateway/src/domain/transaction_categories"
+	"amarolio-gateway/src/domain/transactions"
 	"amarolio-gateway/src/domain/users"
 	"amarolio-gateway/src/middlewares"
 	"amarolio-gateway/src/utils"
@@ -21,12 +23,14 @@ type Logger interface {
 }
 
 type AppRouter struct {
-	App               *fiber.App
-	UserHandler       *users.UserHandlerImpl
-	ShortenURLHandler *shortenurls.ShortenURLHandlerImpl
-	JWTUtil           *utils.JWTUtil
-	TurnstileUtil     *utils.TurnstileUtil
-	Logger            Logger
+	App                        *fiber.App
+	UserHandler                *users.UserHandlerImpl
+	ShortenURLHandler          *shortenurls.ShortenURLHandlerImpl
+	TransactionHandler         *transactions.TransactionHandlerImpl
+	TransactionCategoryHandler *transactioncategories.TransactionCategoryHandlerImpl
+	JWTUtil                    *utils.JWTUtil
+	TurnstileUtil              *utils.TurnstileUtil
+	Logger                     Logger
 }
 
 func (ar *AppRouter) Setup() {
@@ -93,4 +97,16 @@ func (ar *AppRouter) SetupPrivateRoute() {
 	v1.Get("/me/url", ar.ShortenURLHandler.GetUserLinks)
 	v1.Post("/url/custom-code", ar.ShortenURLHandler.IsCustomURLAvailable)
 	v1.Get("/url/:id/dashboard", ar.ShortenURLHandler.GetVisitSummary)
+
+	v1.Get("/transactions/dashboard", ar.TransactionHandler.GetDashboard)
+	v1.Get("/transactions", ar.TransactionHandler.GetTransactionList)
+	v1.Post("/transactions", ar.TransactionHandler.Create)
+	v1.Get("/transactions/:id", ar.TransactionHandler.GetDetail)
+	v1.Patch("/transactions/:id", ar.TransactionHandler.Update)
+	v1.Delete("/transactions/:id", ar.TransactionHandler.Delete)
+
+	v1.Get("/categories", ar.TransactionCategoryHandler.GetList)
+	v1.Post("/categories", ar.TransactionCategoryHandler.Create)
+	v1.Patch("/categories/:id", ar.TransactionCategoryHandler.Update)
+	v1.Delete("/categories/:id", ar.TransactionCategoryHandler.Delete)
 }

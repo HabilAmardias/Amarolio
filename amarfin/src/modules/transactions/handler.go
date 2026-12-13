@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
+	"github.com/gorilla/mux"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -147,18 +148,23 @@ func (th *Handler) GetTransactionList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	els := make([]TransactionDetailRes, len(tds))
+	els := make([]TransactionDetailRes, 0, len(tds))
 	for _, v := range tds {
 		els = append(els, TransactionDetailRes(v))
 	}
 
-	res := dto.ServerResponse[dto.CursorRes[TransactionDetailRes]]{
+	nextLastID := ""
+	if len(els) > 0 {
+		nextLastID = els[len(els)-1].ID
+	}
+
+	res := dto.ServerResponse[dto.CursorRes[TransactionDetailRes, string]]{
 		Success: true,
-		Data: dto.CursorRes[TransactionDetailRes]{
-			List: els,
-			PaginationInfo: dto.CursorPaginationInfo{
+		Data: dto.CursorRes[TransactionDetailRes, string]{
+			Entries: els,
+			PageInfo: dto.PageInfo[string]{
 				Limit:      req.Limit,
-				NextLastID: els[len(els)-1].ID,
+				NextLastID: nextLastID,
 			},
 		},
 	}
@@ -269,32 +275,32 @@ func (th *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	todayIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(todayIncomeGroupedByCategory))
+	todayIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, 0, len(todayIncomeGroupedByCategory))
 	for _, v := range todayIncomeGroupedByCategory {
 		todayIncomeGroupedByCategoryRes = append(todayIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	todayExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(todayExpenseGroupedByCategory))
+	todayExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, 0, len(todayExpenseGroupedByCategory))
 	for _, v := range todayExpenseGroupedByCategory {
 		todayExpenseGroupedByCategoryRes = append(todayExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisWeekIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisWeekIncomeGroupedByCategory))
+	thisWeekIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, 0, len(thisWeekIncomeGroupedByCategory))
 	for _, v := range thisWeekIncomeGroupedByCategory {
 		thisWeekIncomeGroupedByCategoryRes = append(thisWeekIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisWeekExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisWeekExpenseGroupedByCategory))
+	thisWeekExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, 0, len(thisWeekExpenseGroupedByCategory))
 	for _, v := range thisWeekExpenseGroupedByCategory {
 		thisWeekExpenseGroupedByCategoryRes = append(thisWeekExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisMonthIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisMonthIncomeGroupedByCategory))
+	thisMonthIncomeGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, 0, len(thisMonthIncomeGroupedByCategory))
 	for _, v := range thisMonthIncomeGroupedByCategory {
 		thisMonthIncomeGroupedByCategoryRes = append(thisMonthIncomeGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
 
-	thisMonthExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, len(thisMonthExpenseGroupedByCategory))
+	thisMonthExpenseGroupedByCategoryRes := make([]TransactionAmountByCategoryRes, 0, len(thisMonthExpenseGroupedByCategory))
 	for _, v := range thisMonthExpenseGroupedByCategory {
 		thisMonthExpenseGroupedByCategoryRes = append(thisMonthExpenseGroupedByCategoryRes, TransactionAmountByCategoryRes(v))
 	}
@@ -326,7 +332,7 @@ func (th *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (th *Handler) GetDetail(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := mux.Vars(r)["id"]
 	if err := uuid.Validate(id); err != nil {
 		r = handler.Error(customerror.NewError(
 			"invalid id",
@@ -356,7 +362,7 @@ func (th *Handler) GetDetail(w http.ResponseWriter, r *http.Request) {
 }
 
 func (th *Handler) Update(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := mux.Vars(r)["id"]
 	if err := uuid.Validate(id); err != nil {
 		r = handler.Error(customerror.NewError(
 			"invalid id",
@@ -391,7 +397,7 @@ func (th *Handler) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 func (th *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := mux.Vars(r)["id"]
 	if err := uuid.Validate(id); err != nil {
 		r = handler.Error(customerror.NewError(
 			"invalid id",

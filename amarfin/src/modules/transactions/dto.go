@@ -15,7 +15,7 @@ type (
 		TransactionCategoryName *string `json:"transaction_category_name"`
 	}
 	DashboardReq struct {
-		Timezone string `json:"string" validate:"required"` //IANA Timezone
+		Timezone string `json:"timezone" validate:"required"` //IANA Timezone
 	}
 	TransactionIDRes struct {
 		ID string `json:"id"`

@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
+	"github.com/gorilla/mux"
 )
 
 type UseCaseItf interface {
@@ -63,21 +64,21 @@ func (h *Handler) GetList(w http.ResponseWriter, r *http.Request) {
 	for _, tcd := range tcds {
 		el = append(el, TransactionCategoryDetailRes(tcd))
 	}
-	filter := []dto.FilterInfo{}
+	filter := []dto.FilterBy{}
 	if len(req.Name) > 0 {
-		filter = append(filter, dto.FilterInfo{
-			Key:   "search",
+		filter = append(filter, dto.FilterBy{
+			Name:  "search",
 			Value: req.Name,
 		})
 	}
 	res := dto.ServerResponse[dto.OffsetRes[TransactionCategoryDetailRes]]{
 		Success: true,
 		Data: dto.OffsetRes[TransactionCategoryDetailRes]{
-			List: el,
-			PaginationInfo: dto.OffsetPaginationInfo{
-				Page:   req.Page,
-				Limit:  req.Limit,
-				Filter: filter,
+			Entries: el,
+			PageInfo: dto.PageInfo[string]{
+				Page:     req.Page,
+				Limit:    req.Limit,
+				FilterBy: filter,
 			},
 		},
 	}
@@ -88,7 +89,7 @@ func (h *Handler) GetList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := mux.Vars(r)["id"]
 	if err := uuid.Validate(id); err != nil {
 		r = handler.Error(customerror.NewError(
 			"invalid id",
@@ -143,7 +144,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	id := mux.Vars(r)["id"]
 	if err := uuid.Validate(id); err != nil {
 		r = handler.Error(customerror.NewError(
 			"invalid id",

@@ -30,11 +30,11 @@ func (tcr *Repository) GetList(ctx context.Context, search string, page int, lim
 	WHERE deleted_at IS NULL
 
 	`
-	tcs := make([]TransactionCategory, limit)
+	tcs := make([]TransactionCategory, 0, limit)
 	args := []any{}
 	if len(search) > 0 {
 		args = append(args, search)
-		query += fmt.Sprintf(" AND category_name ILIKE %%$%d%%", len(args)-1)
+		query += fmt.Sprintf(" AND category_name LIKE %%$%d%%", len(args)-1)
 	}
 	query += " ORDER BY updated_at DESC"
 

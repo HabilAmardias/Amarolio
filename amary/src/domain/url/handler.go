@@ -110,31 +110,19 @@ func (suh *URLHandlerImpl) GetUserLinks(ctx *gin.Context) {
 	for _, u := range urls {
 		res = append(res, URLRes(u))
 	}
-	var lastID *int64 = nil
+	var nextLastID int64
 
 	if len(res) > 0 {
-		lastID = &res[len(res)-1].ID
+		nextLastID = res[len(res)-1].ID
 	}
 
-	ctx.JSON(http.StatusOK, dto.ServerResponse[dto.PaginateRes[URLRes]]{
+	ctx.JSON(http.StatusOK, dto.ServerResponse[dto.PaginateRes[URLRes, int64]]{
 		Success: true,
-		Data: dto.PaginateRes[URLRes]{
+		Data: dto.PaginateRes[URLRes, int64]{
 			Entries: res,
-			PageInfo: struct {
-				LastID   *int64 "json:\"last_id,omitempty\""
-				Page     *int64 "json:\"page,omitempty\""
-				Limit    int64  "json:\"limit\""
-				FilterBy []struct {
-					Name  string "json:\"name\""
-					Value any    "json:\"value\""
-				} "json:\"filter_by,omitempty\""
-				SortBy []struct {
-					Name   string "json:\"name\""
-					Ascend bool   "json:\"ascend\""
-				} "json:\"sort_by,omitempty\""
-			}{
-				LastID: lastID,
-				Limit:  reqLimit,
+			PageInfo: dto.PageInfo[int64]{
+				NextLastID: nextLastID,
+				Limit:      int(reqLimit),
 			},
 		},
 	})

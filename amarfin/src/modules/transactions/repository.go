@@ -34,12 +34,12 @@ func (tr *Repository) GetTransactionList(ctx context.Context, userID string, lim
 	`
 	if lastCreatedAt != nil {
 		args = append(args, *lastCreatedAt)
-		query += fmt.Sprintf(" AND created_at < $%d", len(args)-1)
+		query += fmt.Sprintf(" AND created_at < $%d", len(args))
 	}
 	args = append(args, limit)
-	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", len(args)-1)
+	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", len(args))
 
-	tds := make([]TransactionDetail, limit)
+	tds := make([]TransactionDetail, 0, limit)
 	rows, err := tr.handle.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, customerror.NewError(
@@ -48,6 +48,7 @@ func (tr *Repository) GetTransactionList(ctx context.Context, userID string, lim
 			customerror.DatabaseExecutionErr,
 		)
 	}
+	defer rows.Close()
 	for rows.Next() {
 		var td TransactionDetail
 		if err := rows.Scan(
