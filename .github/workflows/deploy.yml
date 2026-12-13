@@ -247,14 +247,44 @@ jobs:
           cache-to: type=gha,mode=max,scope=gateway
 
   # ==========================================
-  # JOB 7: Deploy All
+  # JOB 7: Amarfin
+  # ==========================================
+
+  amarfin-amarolio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./amarfin
+          file: ./amarfin/Dockerfile
+          push: true
+          tags: ghcr.io/habilamardias/amarfin-amarolio:latest
+          cache-from: type=gha,scope=amarfin
+          cache-to: type=gha,mode=max,scope=amarfin
+
+  # ==========================================
+  # JOB 8: Deploy All
   # ==========================================
   deploy-all:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-    needs: [amarolio-client, amary-client, auth-client, amary-redirect, amary-amarolio, auth-amarolio, gateway-amarolio]
+    needs: [amarolio-client, amary-client, auth-client, amary-redirect, amary-amarolio, auth-amarolio, gateway-amarolio, amarfin-amarolio]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

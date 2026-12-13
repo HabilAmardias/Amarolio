@@ -33,13 +33,13 @@ func (tcr *Repository) GetList(ctx context.Context, search string, page int, lim
 	tcs := make([]TransactionCategory, 0, limit)
 	args := []any{}
 	if len(search) > 0 {
-		args = append(args, search)
-		query += fmt.Sprintf(" AND category_name LIKE %%$%d%%", len(args)-1)
+		args = append(args, "%"+search+"%")
+		query += " AND category_name LIKE $1"
 	}
 	query += " ORDER BY updated_at DESC"
 
 	args = append(args, limit, limit*(page-1))
-	query += fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)-2, len(args)-1)
+	query += fmt.Sprintf(" LIMIT $%d OFFSET $%d", len(args)-1, len(args))
 
 	rows, err := tcr.handle.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -75,7 +75,7 @@ func (tcr *Repository) GetList(ctx context.Context, search string, page int, lim
 func (tcr *Repository) UpdateName(ctx context.Context, newName string, id string) (TransactionCategory, error) {
 	query := `
 	UPDATE transaction_categories
-	SET category_name = $1 AND updated_at = $2
+	SET category_name = $1, updated_at = $2
 	WHERE id = $3 AND deleted_at IS NULL
 	RETURNING id, category_name, created_at, updated_at, deleted_at
 	`
@@ -106,7 +106,7 @@ func (tcr *Repository) IsExistByName(ctx context.Context, name string) (bool, er
 		updated_at,
 		deleted_at
 	FROM transaction_categories
-	WHERE name = $1 AND deleted_at IS NULL
+	WHERE category_name = $1 AND deleted_at IS NULL
 	`
 	tc := TransactionCategory{}
 	if err := tcr.handle.QueryRowContext(

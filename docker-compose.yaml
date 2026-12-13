@@ -65,6 +65,14 @@ services:
       redis_amary:
         condition: service_started
     restart: unless-stopped
+  amarfin:
+    env_file:
+      - .env
+    container_name: amarfin-amarolio-container
+    volumes:
+      - amarfin_data:/data
+    image: ghcr.io/habilamardias/amarfin-amarolio:latest
+    restart: unless-stopped
   gateway:
     env_file:
       - .env
@@ -103,3 +111,4 @@ volumes:
   redis_auth_data:
   database_amary_data:
   redis_amary_data:
+  amarfin_data:

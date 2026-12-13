@@ -1,7 +1,6 @@
 package middlewares
 
 import (
-	"amarfin/src/constant"
 	"amarfin/src/customerror"
 	"amarfin/src/dto"
 	"amarfin/src/handler"
@@ -27,10 +26,10 @@ func NewErrorMiddleware(lg ErrorLogger) *ErrorMiddleware {
 
 func (em *ErrorMiddleware) Run(f http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r, holder := handler.WithErrorHolder(r)
 		f.ServeHTTP(w, r)
-		val := r.Context().Value(constant.ERROR_CONTEXT_KEY)
-		err, ok := val.(error)
-		if !ok {
+		err := holder.Err
+		if err == nil {
 			return
 		}
 

@@ -3,6 +3,7 @@ module amarfin
 go 1.26.4
 
 require (
+	github.com/CovenantSQL/go-sqlite3-encrypt v1.13.0
 	github.com/go-playground/validator/v10 v10.30.5
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/mux v1.8.1

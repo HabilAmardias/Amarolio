@@ -2,6 +2,7 @@ package middlewares
 
 import (
 	"amarfin/src/constant"
+	"amarfin/src/customerror"
 	"amarfin/src/handler"
 	"context"
 	"net/http"
@@ -20,7 +21,11 @@ func (am *AuthenticationMiddleware) Run(f http.Handler) http.Handler {
 		func(w http.ResponseWriter, r *http.Request) {
 			uid := r.Header.Get(constant.X_USER_ID)
 			if err := uuid.Validate(uid); err != nil {
-				r = handler.Error(err, r)
+				r = handler.Error(customerror.NewError(
+					"invalid credentials",
+					err,
+					customerror.Unauthenticate,
+				), r)
 				return
 			}
 			r = r.WithContext(context.WithValue(r.Context(), constant.AUTH_KEY, uid))

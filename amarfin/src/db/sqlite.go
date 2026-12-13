@@ -3,6 +3,13 @@ package db
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+
+	_ "github.com/CovenantSQL/go-sqlite3-encrypt"
 )
 
 type Logger interface {
@@ -62,7 +69,27 @@ func wrapDB(db *sql.DB, logger Logger, isProd bool) *DBHandle {
 }
 
 func ConnectDB(logger Logger, isProd bool) (*DBHandle, error) {
-	db, err := sql.Open("sqlite3", "./amarfin.db")
+	dbPath := os.Getenv("AMARFIN_DB_PATH")
+	if dbPath == "" {
+		dbPath = "./amarfin.db"
+	}
+
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+		return nil, fmt.Errorf("create database directory: %w", err)
+	}
+
+	key := os.Getenv("AMARFIN_DB_PASSWORD")
+	if key == "" {
+		return nil, errors.New("AMARFIN_DB_PASSWORD is required")
+	}
+
+	params := url.Values{}
+	params.Set("_crypto_key", key)
+	params.Set("_journal_mode", "WAL")
+	params.Set("_busy_timeout", "5000")
+	params.Set("_foreign_keys", "on")
+
+	db, err := sql.Open("sqlite3", "file:"+dbPath+"?"+params.Encode())
 	if err != nil {
 		return nil, err
 	}

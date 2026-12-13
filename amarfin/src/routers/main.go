@@ -27,6 +27,8 @@ type AppRouter struct {
 func (ar *AppRouter) Setup() {
 	ar.App.Use(middlewares.NewLoggerMiddleware(ar.Logger).Run)
 	ar.App.Use(middlewares.NewErrorMiddleware(ar.Logger).Run)
+	ar.SetupPublicRouter()
+	ar.SetupPrivateRouter()
 }
 
 func (ar *AppRouter) SetupPublicRouter() {}

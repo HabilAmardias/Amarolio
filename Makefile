@@ -16,3 +16,9 @@ stop-auth:
 	docker compose down auth database_auth redis_auth auth_client
 stop-amarolio:
 	docker compose down gateway amarolio_client
+build-amarfin:
+	docker compose -f docker-compose.dev.yaml up amarfin --build -d
+start-amarfin:
+	docker compose up amarfin -d
+stop-amarfin:
+	docker compose down amarfin

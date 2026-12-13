@@ -18,7 +18,7 @@ func NewRepository(handle db.DBTX) *Repository {
 	return &Repository{handle}
 }
 
-func (tr *Repository) GetTransactionList(ctx context.Context, userID string, limit int, lastCreatedAt *int64) ([]TransactionDetail, error) {
+func (tr *Repository) GetTransactionList(ctx context.Context, userID string, limit int, lastCreatedAt *int64, lastID *string) ([]TransactionDetail, error) {
 	args := []any{userID}
 	query := `
 	SELECT
@@ -32,12 +32,19 @@ func (tr *Repository) GetTransactionList(ctx context.Context, userID string, lim
 	LEFT JOIN transaction_categories tc ON t.transaction_category_id = tc.id
 	WHERE t.user_id = $1 AND t.deleted_at IS NULL
 	`
-	if lastCreatedAt != nil {
-		args = append(args, *lastCreatedAt)
-		query += fmt.Sprintf(" AND created_at < $%d", len(args))
+	if lastCreatedAt != nil && lastID != nil {
+		args = append(args, *lastCreatedAt, *lastID)
+		createdAtIdx := len(args) - 1
+		idIdx := len(args)
+		query += fmt.Sprintf(
+			" AND (t.created_at < $%d OR (t.created_at = $%d AND t.id < $%d))",
+			createdAtIdx,
+			createdAtIdx,
+			idIdx,
+		)
 	}
 	args = append(args, limit)
-	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", len(args))
+	query += fmt.Sprintf(" ORDER BY t.created_at DESC, t.id DESC LIMIT $%d", len(args))
 
 	tds := make([]TransactionDetail, 0, limit)
 	rows, err := tr.handle.QueryContext(ctx, query, args...)
@@ -199,7 +206,7 @@ func (tr *Repository) Update(ctx context.Context, id string, amount *int64, cate
 		description = COALESCE($3, description),
 		updated_at = $4
 	WHERE id = $5 AND deleted_at IS NULL
-	RETURNING id, amount, user_id, transaction_category_id, description, scheduler_id, scheduler_for, created_at, updated_at, deleted_at
+	RETURNING id, amount, user_id, transaction_category_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at
 	`
 	t := Transaction{}
 	if err := tr.handle.QueryRowContext(ctx, query, amount, categoryID, desc, now, id).Scan(
@@ -227,7 +234,7 @@ func (tr *Repository) DeleteRelatedTransactionCategory(ctx context.Context, cate
 	now := time.Now().Unix()
 	query := `
 	UPDATE transactions
-	SET transaction_category_id = NULL and updated_at = $1
+	SET transaction_category_id = NULL, updated_at = $1
 	WHERE transaction_category_id = $2
 	`
 	_, err := tr.handle.ExecContext(ctx, query, now, categoryID)
@@ -258,9 +265,6 @@ func (tr *Repository) FindByID(ctx context.Context, id string, lock bool) (Trans
 	FROM transactions
 	WHERE id = $1 AND deleted_at IS NULL
 	`
-	if lock {
-		query += " FOR UPDATE"
-	}
 	if err := tr.handle.QueryRowContext(ctx, query, id).Scan(
 		&t.ID,
 		&t.Amount,
@@ -323,7 +327,7 @@ func (tr *Repository) Create(
 	INSERT INTO transactions (id, amount, user_id, transaction_category_id, description, scheduler_id, scheduled_for)
 	VALUES
 	($1, $2, $3, $4, $5, $6, $7)
-	RETURNING id, amount, user_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at
+	RETURNING id, amount, user_id, transaction_category_id, description, scheduler_id, scheduled_for, created_at, updated_at, deleted_at
 	`
 
 	if err := tr.handle.QueryRowContext(

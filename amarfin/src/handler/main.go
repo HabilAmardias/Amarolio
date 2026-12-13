@@ -15,7 +15,20 @@ import (
 )
 
 func Error(err error, r *http.Request) *http.Request {
+	if holder, ok := r.Context().Value(constant.ERROR_CONTEXT_KEY).(*ErrorHolder); ok {
+		holder.Err = err
+		return r
+	}
 	return r.WithContext(context.WithValue(r.Context(), constant.ERROR_CONTEXT_KEY, err))
+}
+
+type ErrorHolder struct {
+	Err error
+}
+
+func WithErrorHolder(r *http.Request) (*http.Request, *ErrorHolder) {
+	holder := &ErrorHolder{}
+	return r.WithContext(context.WithValue(r.Context(), constant.ERROR_CONTEXT_KEY, holder)), holder
 }
 
 func GetAuth(r *http.Request) (string, error) {

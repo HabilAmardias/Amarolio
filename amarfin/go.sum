@@ -1,3 +1,5 @@
+github.com/CovenantSQL/go-sqlite3-encrypt v1.13.0 h1:nTZ0+NmYRlc6cuHkLU3wYFus0xnchk2/56ila1lAU3k=
+github.com/CovenantSQL/go-sqlite3-encrypt v1.13.0/go.mod h1:q/FkjaNy87PElsnrDIoU0MqYrpDryqP5hiJVip/Zpy8=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/gabriel-vasile/mimetype v1.4.15 h1:05iP/CYtZ/w455R/KZM6rZ5ieAdh99UPtd+d3YzLmaI=

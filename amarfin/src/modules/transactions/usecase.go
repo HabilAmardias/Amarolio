@@ -48,7 +48,7 @@ func (tus *Usecase) GetTransactionList(ctx context.Context, userID string, lastI
 		lastCreatedAt = &t.CreatedAt
 	}
 
-	return r.GetTransactionList(ctx, userID, limit, lastCreatedAt)
+	return r.GetTransactionList(ctx, userID, limit, lastCreatedAt, lastID)
 }
 
 func (tus *Usecase) GetThisMonthExpenseGroupedByCategory(
@@ -616,17 +616,19 @@ func (tus *Usecase) Update(
 			)
 		}
 
-		if categoryID != nil {
+		t, err = r.Update(ctx, id, amount, categoryID, desc)
+		if err != nil {
+			return err
+		}
+		if t.TransactionCategoryID != nil {
 			tcr := tus.transactionCategoryRepositoryFactory(tx)
-			found, err := tcr.FindNameByID(ctx, *categoryID)
+			found, err := tcr.FindNameByID(ctx, *t.TransactionCategoryID)
 			if err != nil {
 				return err
 			}
 			name = &found
 		}
-
-		t, err = r.Update(ctx, id, amount, categoryID, desc)
-		return err
+		return nil
 	}); err != nil {
 		return TransactionDetail{}, err
 	}
