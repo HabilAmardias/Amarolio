@@ -26,21 +26,24 @@ type (
 		LastID *int64 `form:"last_id"`
 		Limit  *int64 `form:"limit" binding:"omitempty,lte=26"`
 	}
-	PaginateRes[T any] struct {
-		Entries  []T `json:"entries"`
-		PageInfo struct {
-			LastID   *int64 `json:"last_id,omitempty"`
-			Page     *int64 `json:"page,omitempty"`
-			Limit    int64  `json:"limit"`
-			FilterBy []struct {
-				Name  string `json:"name"`
-				Value any    `json:"value"`
-			} `json:"filter_by,omitempty"`
-			SortBy []struct {
-				Name   string `json:"name"`
-				Ascend bool   `json:"ascend"`
-			} `json:"sort_by,omitempty"`
-		} `json:"page_info"`
+	FilterBy struct {
+		Name  string `json:"name"`
+		Value any    `json:"value"`
+	}
+	SortBy struct {
+		Name   string `json:"name"`
+		Ascend bool   `json:"ascend"`
+	}
+	PageInfo[U any] struct {
+		NextLastID U          `json:"next_last_id,omitempty"`
+		Page       int        `json:"page,omitempty"`
+		Limit      int        `json:"limit"`
+		FilterBy   []FilterBy `json:"filter_by,omitempty"`
+		SortBy     []SortBy   `json:"sort_by,omitempty"`
+	}
+	PaginateRes[T any, U any] struct {
+		Entries  []T         `json:"entries"`
+		PageInfo PageInfo[U] `json:"page_info"`
 	}
 )
 

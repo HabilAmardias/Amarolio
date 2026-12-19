@@ -6,7 +6,7 @@ export interface ServerResponse<T> {
 export interface PaginateResponse<T> {
   entries: T[];
   page_info: {
-    last_id?: number;
+    next_last_id?: number;
     page?: number;
     limit: number;
     filter_by?: { name: string; value: unknown }[];

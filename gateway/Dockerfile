@@ -16,6 +16,7 @@ FROM alpine:latest AS release-stage
 
 WORKDIR /
 
+RUN apk upgrade --no-cache
 RUN apk add --no-cache ca-certificates tzdata
 
 COPY --from=build-stage /app/amarolio-gateway amarolio-gateway

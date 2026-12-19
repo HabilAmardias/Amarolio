@@ -69,6 +69,36 @@ services:
       redis_amary:
         condition: service_started
     restart: unless-stopped
+  amarfin:
+    env_file:
+      - .env
+    container_name: amarfin-amarolio-container
+    volumes:
+      - amarfin_data:/data
+    build:
+      context: ./amarfin
+      dockerfile: Dockerfile
+    restart: unless-stopped
+  amarfin_client:
+    container_name: amarfin-client-container
+    build:
+      context: ./amarfin-client
+      dockerfile: Dockerfile
+    environment:
+      - PORT=${AMARFIN_CLIENT_INTERNAL_PORT}
+      - ORIGIN=${VITE_AMARFIN_CLIENT_URL}
+      - API_INTERNAL_URL=${API_INTERNAL_DOCKER_URL}
+    ports:
+      - ${AMARFIN_CLIENT_PORT}:${AMARFIN_CLIENT_INTERNAL_PORT}
+    restart: unless-stopped
+  amarfin_admin:
+    container_name: amarfin-admin-container
+    build:
+      context: ./amarfin-admin-client
+      dockerfile: Dockerfile
+    ports:
+      - ${AMARFIN_ADMIN_PORT}:${AMARFIN_ADMIN_INTERNAL_PORT}
+    restart: unless-stopped
   gateway:
     env_file:
       - .env
@@ -117,3 +147,4 @@ volumes:
   redis_auth_data:
   database_amary_data:
   redis_amary_data:
+  amarfin_data:

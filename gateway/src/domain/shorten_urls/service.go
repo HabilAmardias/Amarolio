@@ -41,12 +41,12 @@ func (sus *ShortenURLServiceImpl) IsCustomURLAvailable(userID, customCode string
 	return sus.callIsCustomURLAvailable(userID, customCode)
 }
 
-func (sus *ShortenURLServiceImpl) GetUserLinks(userID string, lastID *int64, limit int64) ([]URL, *int64, int64, error) {
+func (sus *ShortenURLServiceImpl) GetUserLinks(userID string, lastID *int64, limit int64) ([]URL, int64, int64, error) {
 	res, err := sus.callGetUserLinks(userID, lastID, limit)
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, 0, 0, err
 	}
-	return res.Data.Entries, res.Data.PageInfo.LastID, res.Data.PageInfo.Limit, nil
+	return res.Data.Entries, res.Data.PageInfo.NextLastID, int64(res.Data.PageInfo.Limit), nil
 }
 
 func (sus *ShortenURLServiceImpl) NewShortURL(userID *string, url string, duration *int, customCode *string) (NewShortenURL, error) {
@@ -96,7 +96,7 @@ func (sus *ShortenURLServiceImpl) callIsCustomURLAvailable(userID string, custom
 	return true, nil
 }
 
-func (sus *ShortenURLServiceImpl) callGetUserLinks(userID string, lastID *int64, limit int64) (*dto.ServerResponse[entity.Paginate[URL]], error) {
+func (sus *ShortenURLServiceImpl) callGetUserLinks(userID string, lastID *int64, limit int64) (*dto.ServerResponse[entity.Paginate[URL, int64]], error) {
 	headers := map[string]string{
 		constants.X_USER_ID: userID,
 	}
@@ -106,7 +106,7 @@ func (sus *ShortenURLServiceImpl) callGetUserLinks(userID string, lastID *int64,
 	if lastID != nil {
 		queries["last_id"] = strconv.FormatInt(*lastID, 10)
 	}
-	return services.Call[entity.Paginate[URL]](sus.hs, sus.pr, "/api/v1/me/url", http.MethodGet, http.StatusOK, nil, queries, headers)
+	return services.Call[entity.Paginate[URL, int64]](sus.hs, sus.pr, "/api/v1/me/url", http.MethodGet, http.StatusOK, nil, queries, headers)
 }
 
 func (sus *ShortenURLServiceImpl) callNewShortURL(userID *string, url string, duration *int, customCode *string) (*dto.ServerResponse[NewShortenURL], error) {

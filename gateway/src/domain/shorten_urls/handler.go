@@ -14,7 +14,7 @@ import (
 type ShortenURLServiceItf interface {
 	VisitOriginalURL(id string, device string) (string, error)
 	NewShortURL(userID *string, url string, duration *int, customCode *string) (NewShortenURL, error)
-	GetUserLinks(userID string, lastID *int64, limit int64) ([]URL, *int64, int64, error)
+	GetUserLinks(userID string, lastID *int64, limit int64) ([]URL, int64, int64, error)
 	IsCustomURLAvailable(userID, customCode string) (bool, error)
 	FindOriginalURL(id string) (FindOriginalURL, error)
 	GetVisitSummary(id string, userID string) (VisitDashboard, error)
@@ -104,7 +104,7 @@ func (suh *ShortenURLHandlerImpl) GetUserLinks(ctx fiber.Ctx) error {
 	if req.Limit != nil {
 		reqLimit = *req.Limit
 	}
-	entries, lastID, limit, err := suh.sus.GetUserLinks(claim.Subject, req.LastID, reqLimit)
+	entries, nextLastID, limit, err := suh.sus.GetUserLinks(claim.Subject, req.LastID, reqLimit)
 	if err != nil {
 		return err
 	}
@@ -112,25 +112,13 @@ func (suh *ShortenURLHandlerImpl) GetUserLinks(ctx fiber.Ctx) error {
 	for _, e := range entries {
 		res = append(res, URLRes(e))
 	}
-	return ctx.Status(http.StatusOK).JSON(dto.ServerResponse[dto.PaginateRes[URLRes]]{
+	return ctx.Status(http.StatusOK).JSON(dto.ServerResponse[dto.PaginateRes[URLRes, int64]]{
 		Success: true,
-		Data: dto.PaginateRes[URLRes]{
+		Data: dto.PaginateRes[URLRes, int64]{
 			Entries: res,
-			PageInfo: struct {
-				LastID   *int64 "json:\"last_id,omitempty\""
-				Page     *int64 "json:\"page,omitempty\""
-				Limit    int64  "json:\"limit\""
-				FilterBy []struct {
-					Name  string "json:\"name\""
-					Value any    "json:\"value\""
-				} "json:\"filter_by,omitempty\""
-				SortBy []struct {
-					Name   string "json:\"name\""
-					Ascend bool   "json:\"ascend\""
-				} "json:\"sort_by,omitempty\""
-			}{
-				LastID: lastID,
-				Limit:  limit,
+			PageInfo: dto.PageInfo[int64]{
+				NextLastID: nextLastID,
+				Limit:      int(limit),
 			},
 		},
 	})
