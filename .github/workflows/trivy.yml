@@ -64,6 +64,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # auth-client's Vite config requires VITE_AUTH_CLIENT_URL at build time,
+      # but .env is gitignored. The scan image is never deployed, so a
+      # placeholder is enough to let the build complete.
+      - name: Provide build-time env for Auth Client
+        if: matrix.service == 'auth-client'
+        working-directory: ./auth-client
+        run: echo "VITE_AUTH_CLIENT_URL=http://localhost:4000" > .env
+
       - name: Build container image
         run: |
           docker build \
