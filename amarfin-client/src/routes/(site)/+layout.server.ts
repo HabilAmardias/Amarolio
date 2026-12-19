@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { API_INTERNAL_URL } from '$app/env/private';
 import { VITE_SERVER_HOST } from '$app/env/public';
 import type { LayoutServerLoad } from './$types';
@@ -17,6 +18,10 @@ export const load: LayoutServerLoad = async ({ cookies, fetch }) => {
 		} catch {
 			signedIn = false;
 		}
+	}
+
+	if (signedIn) {
+		redirect(303, '/app');
 	}
 
 	return {
