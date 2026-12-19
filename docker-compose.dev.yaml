@@ -114,8 +114,12 @@ services:
     build:
       context: ./client
       dockerfile: Dockerfile
+    environment:
+      - PORT=3000
+      - HOST=0.0.0.0
+      - ORIGIN=${VITE_AMAROLIO_CLIENT_URL:-http://localhost:5173}
     ports:
-      - ${AMAROLIO_CLIENT_PORT}:80
+      - ${AMAROLIO_CLIENT_PORT}:3000
     restart: unless-stopped
   amary_client:
     container_name: amary-client-container

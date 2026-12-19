@@ -1,22 +1,32 @@
-import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react";
+import adapter from '@sveltejs/adapter-node';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vite';
 
-// https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
-  const siteUrl = (
-    env.VITE_SITE_URL || "https://amarolio.id"
-  ).replace(/\/+$/, "");
-
-  return {
-    plugins: [
-      react(),
-      {
-        name: "inject-site-url",
-        transformIndexHtml(html) {
-          return html.replaceAll("%VITE_SITE_URL%", siteUrl);
-        },
-      },
-    ],
-  };
+export default defineConfig({
+	plugins: [
+		sveltekit({
+			adapter: adapter(),
+			compilerOptions: {
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'font-src': ['self', 'data:'],
+					'connect-src': ['self'],
+					'object-src': ['none'],
+					'frame-ancestors': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self']
+				}
+			}
+		})
+	],
+	server: { port: 5173, strictPort: true },
+	preview: { port: 4173, strictPort: true }
 });
