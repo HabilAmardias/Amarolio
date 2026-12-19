@@ -83,12 +83,12 @@ services:
     ports:
       - "127.0.0.1:${AMARFIN_CLIENT_PORT}:${AMARFIN_CLIENT_INTERNAL_PORT}"
     restart: unless-stopped
-  amarfin_admin:
-    container_name: amarfin-admin-container
-    image: ghcr.io/habilamardias/amarfin-admin-client:latest
-    ports:
-      - "127.0.0.1:${AMARFIN_ADMIN_PORT}:${AMARFIN_ADMIN_INTERNAL_PORT}"
-    restart: unless-stopped
+  # amarfin_admin:
+  #   container_name: amarfin-admin-container
+  #   image: ghcr.io/habilamardias/amarfin-admin-client:latest
+  #   ports:
+  #     - "127.0.0.1:${AMARFIN_ADMIN_PORT}:${AMARFIN_ADMIN_INTERNAL_PORT}"
+  #   restart: unless-stopped
   gateway:
     env_file:
       - .env
