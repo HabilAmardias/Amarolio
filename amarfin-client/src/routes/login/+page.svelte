@@ -9,7 +9,7 @@
 	let target = $state(`${site.url}/app`);
 
 	onMount(() => {
-		target = `${window.location.origin}/app`;
+		target = `${window.location.origin}`;
 		redirectToLogin(target);
 	});
 </script>
