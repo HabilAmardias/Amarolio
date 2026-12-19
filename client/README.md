@@ -1,73 +1,72 @@
-# React + TypeScript + Vite
+# Amarolio portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The personal portfolio of Muhammad Habil Amardias, rebuilt as a SvelteKit 3 app with SSR.
+It replaces the previous React/Vite/MUI/Jotai client while keeping the public URLs.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requires Node 22 or newer and pnpm 11.28.5.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+pnpm install
+pnpm dev        # http://localhost:5173
+pnpm check      # svelte-check
+pnpm build      # Node SSR bundle in build/
+pnpm start      # node build, port 3000 by default
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The app needs no environment variables. The canonical domain, profile links, and project
+links are plain data in `src/lib/site.ts` and `src/lib/data/`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Routes
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Route | Rendering |
+| --- | --- |
+| `/` | Hero, featured work, experience preview, skills |
+| `/projects` | All four projects, with server-filtered category links |
+| `/projects/[slug]` | Four SSR case-study pages |
+| `/experience` | Full work history and education |
+| `/sitemap.xml` | Generated from the project data |
+
+## Rendering and behaviour
+
+- SSR is enabled in `src/routes/+layout.ts`; the production bundle uses
+  `@sveltejs/adapter-node`.
+- The hero, content sections, project cards, and case studies are real server-rendered
+  markup. There is no client-side data fetch needed to read the page.
+- Project filters are links with a `focus` query parameter. `+page.server.ts` validates the
+  category and returns the filtered list, so filtering works without JavaScript.
+- The mobile navigation uses a native `<details>` disclosure and closes after a link is
+  chosen.
+- Project artwork is inline SVG, so the landing and project pages need no photographic
+  assets. The fonts (Newsreader and Manrope) are self-hosted through Fontsource.
+- Security headers live in `src/hooks.server.ts`. The CSP is configured in
+  `vite.config.ts`; scripts use SvelteKit's per-request nonce, and inline styles are allowed
+  for Svelte's component style attributes.
+
+## Where content lives
+
+- `src/lib/data/profile.ts` — name, headline, location, links, education
+- `src/lib/data/experience.ts` — roles and outcomes
+- `src/lib/data/projects.ts` — project list, case-study copy, links, categories
+- `src/lib/data/skills.ts` — grouped skills
+- `src/lib/site.ts` — canonical URL and default metadata
+- `src/lib/components/` — reusable UI, including the project artwork and icons
+- `static/` — favicon, social image, robots.txt
+
+Project titles and links come from the monorepo README, the project source, the attached
+resume, and the existing portfolio.
+
+## Deploy
+
+The Dockerfile builds with Node 24 Alpine, copies only the server bundle into the runtime
+stage, and runs as the `node` user on port 3000.
+
+```sh
+docker build -t amarolio-client .
+docker run --rm -p 5173:3000 amarolio-client
 ```
+
+Both Compose files map `${AMAROLIO_CLIENT_PORT}` to container port 3000. The production
+service sets `ORIGIN=https://amarolio.id`; the development service uses a local fallback.
+The existing GitHub Actions job can keep publishing the image at the same tag.

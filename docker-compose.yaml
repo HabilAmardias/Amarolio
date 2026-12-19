@@ -100,8 +100,12 @@ services:
   amarolio_client:
     container_name: amarolio-client-container
     image: ghcr.io/habilamardias/amarolio-client:latest
+    environment:
+      - PORT=3000
+      - HOST=0.0.0.0
+      - ORIGIN=https://amarolio.id
     ports:
-      - "127.0.0.1:${AMAROLIO_CLIENT_PORT}:80"
+      - "127.0.0.1:${AMAROLIO_CLIENT_PORT}:3000"
     restart: unless-stopped
   amary_client:
     container_name: amary-client-container

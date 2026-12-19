@@ -5,7 +5,7 @@ Monorepo for Muhammad Habil Amardias's portfolio and the services behind it.
 ## Apps
 
 ### Portfolio (`client/`)
-React, TypeScript, Vite, Material UI, and Jotai. Pages for home, experience, and projects. Runs at amarolio.id.
+SvelteKit 3 with SSR and `adapter-node`. Server-rendered home, projects, project case studies, and experience pages. Runs at amarolio.id.
 
 ### Amary URL shortener
 Three parts:
@@ -35,7 +35,7 @@ Go service on Fiber v3. Fronts the clients and proxies to `amary` and `auth`. Ve
 
 | Path | Language | Framework | Data |
 |------|----------|-----------|------|
-| client | TypeScript | React, Vite, Material UI | - |
+| client | TypeScript | SvelteKit 3 (SSR), adapter-node | - |
 | amary | Go | Gin | PostgreSQL, Redis |
 | amary-client | TypeScript | React, Vite, Material UI | - |
 | amary-redirect | TypeScript | React, Vite | - |
@@ -77,11 +77,14 @@ make build-auth       # auth service, stores, auth client
 make build-amarfin    # amarfin service, client, admin console
 ```
 
-Each client owns its Vite environment in its app directory (`amarfin-client/.env`,
-`amarfin-admin-client/.env`, `auth-client/.env`), the same pattern as `amary-client`.
-Dockerfiles contain no baked config; the `.env` file is copied into the build context. In
-CI the deploy workflow writes each app's `.env` from the `PROD_CLIENT_ENV` secret before
-building. Compose supplies runtime values (`PORT`, `ORIGIN`, `API_INTERNAL_URL`) from the
-root env files, and `amarfin-client` uses `adapter-node` for SSR.
+Each client that needs build-time Vite config owns its `.env` in its app directory
+(`amarfin-client/.env`, `amarfin-admin-client/.env`, `auth-client/.env`), the same pattern
+as `amary-client`. In CI the deploy workflow writes those files from the
+`PROD_CLIENT_ENV` secret before building. The portfolio needs no build-time env: its
+content, canonical URL, and project links live in `client/src/lib/`.
+
+Compose supplies runtime values (`PORT`, `ORIGIN`, `API_INTERNAL_URL`) from the root env
+files. `amarfin-client` and `client` both use `adapter-node` for SSR and listen on port
+3000 inside their containers.
 
 `docker-compose.dev.yaml` builds images from local source. `docker-compose.yaml` pulls prebuilt images. Use `make start-*` and `make stop-*` to run each app.
