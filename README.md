@@ -20,6 +20,14 @@ Go service on Fiber. Handles registration, email verification, password and OTP 
 ### Auth client (`auth-client/`)
 React app that centralizes sign-in. A service sends the user here with a `redirect_uri`, and the client returns them after password, OTP, or registration. Signed-in users see their account, a logout button, and links to the Amarolio apps. Runs at auth.amarolio.id.
 
+### Amarfin personal finance
+
+- `amarfin/`: Go service (SQLite) that stores transactions, categories, schedulers, and RBAC roles. Totals are grouped by day, week, and month in the caller's IANA timezone.
+- `amarfin-client/`: SvelteKit 3 app. The landing page is server-rendered and hydrated for SEO; `/app` is a client-only dashboard with period totals, a category pie chart, and the latest 10 transactions; `/transactions` holds the cursor-paginated list with add/edit/delete dialogs. Categories are read-only for the default `user` role (RBAC), while the admin console owns their create/update/delete. Runs at amarfin.amarolio.id.
+- `amarfin-admin-client/`: SvelteKit 3 SPA (adapter-static, `200.html` fallback) for operators. Current admin privileges cover transaction categories only: create, read, rename, and delete, plus console settings, all client-rendered. Runs at amarfin-admin.amarolio.id.
+
+Both clients reuse the auth-client flow: `auth-client` validates `redirect_uri` against `VITE_ALLOWED_REDIRECT_ORIGINS`, and the session cookies are scoped to `.amarolio.id`.
+
 ### API gateway (`gateway/`)
 Go service on Fiber v3. Fronts the clients and proxies to `amary` and `auth`. Verifies JWT cookies, checks Cloudflare Turnstile, and rate limits each caller: 5 requests per second per IP for anonymous traffic, 20 per second per account for signed-in users. The gateway reads the client IP from `X-Real-IP`.
 
@@ -32,6 +40,8 @@ Go service on Fiber v3. Fronts the clients and proxies to `amary` and `auth`. Ve
 | amary-client | TypeScript | React, Vite, Material UI | - |
 | amary-redirect | TypeScript | React, Vite | - |
 | auth-client | TypeScript | React, Vite, Material UI | - |
+| amarfin-client | TypeScript | SvelteKit 3 (SSR + CSR), adapter-node | - |
+| amarfin-admin-client | TypeScript | SvelteKit 3 (SPA), adapter-static | - |
 | auth | Go | Fiber v3 | PostgreSQL, Redis |
 | gateway | Go | Fiber v3 | - |
 
@@ -43,6 +53,8 @@ Go service on Fiber v3. Fronts the clients and proxies to `amary` and `auth`. Ve
 | amary.amarolio.id | amary-client | 4173 |
 | amary.id | amary-redirect | 8000 |
 | auth.amarolio.id | auth-client | 4000 |
+| amarfin.amarolio.id | amarfin-client | 5180 |
+| amarfin-admin.amarolio.id | amarfin-admin-client | 5181 |
 | api.amarolio.id | gateway | 3000 |
 
 ## Auth flow
@@ -52,6 +64,7 @@ Go service on Fiber v3. Fronts the clients and proxies to `amary` and `auth`. Ve
 3. Sign-in starts at `/prelogin` with the email and password. The service emails a one-time code, and `/login` exchanges it for access and refresh cookies.
 4. Password reset starts at `/reset-password/send`, which emails a link. `/reset-password` stores the new password and clears the session cookies.
 5. The auth client checks `redirect_uri` against a configured allowlist, then sends the user back.
+6. When an Amarfin API call returns `40102` (expired access token), the client POSTs `/api/v1/refresh`, shares one in-flight refresh across concurrent calls, and retries the original request. Only a rejected refresh sends the user through auth-client `logout`; a transient refresh failure shows a retryable error instead of signing them out. The gateway and auth service must use the same token `for` claim values (1 = auth, 2 = refresh).
 
 ## Development
 
@@ -61,6 +74,14 @@ Docker Compose runs the stack. The Makefile wraps the common commands.
 make build-amarolio   # gateway and portfolio
 make build-amary      # shortener service, client, redirect
 make build-auth       # auth service, stores, auth client
+make build-amarfin    # amarfin service, client, admin console
 ```
+
+Each client owns its Vite environment in its app directory (`amarfin-client/.env`,
+`amarfin-admin-client/.env`, `auth-client/.env`), the same pattern as `amary-client`.
+Dockerfiles contain no baked config; the `.env` file is copied into the build context. In
+CI the deploy workflow writes each app's `.env` from the `PROD_CLIENT_ENV` secret before
+building. Compose supplies runtime values (`PORT`, `ORIGIN`, `API_INTERNAL_URL`) from the
+root env files, and `amarfin-client` uses `adapter-node` for SSR.
 
 `docker-compose.dev.yaml` builds images from local source. `docker-compose.yaml` pulls prebuilt images. Use `make start-*` and `make stop-*` to run each app.

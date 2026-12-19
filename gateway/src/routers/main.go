@@ -98,7 +98,7 @@ func (ar *AppRouter) SetupPrivateRoute() {
 	v1.Post("/url/custom-code", ar.ShortenURLHandler.IsCustomURLAvailable)
 	v1.Get("/url/:id/dashboard", ar.ShortenURLHandler.GetVisitSummary)
 
-	v1.Get("/transactions/dashboard", ar.TransactionHandler.GetDashboard)
+	v1.Post("/transactions/dashboard", ar.TransactionHandler.GetDashboard)
 	v1.Get("/transactions", ar.TransactionHandler.GetTransactionList)
 	v1.Post("/transactions", ar.TransactionHandler.Create)
 	v1.Get("/transactions/:id", ar.TransactionHandler.GetDetail)

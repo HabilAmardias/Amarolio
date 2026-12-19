@@ -73,6 +73,22 @@ services:
       - amarfin_data:/data
     image: ghcr.io/habilamardias/amarfin-amarolio:latest
     restart: unless-stopped
+  amarfin_client:
+    container_name: amarfin-client-container
+    image: ghcr.io/habilamardias/amarfin-client:latest
+    environment:
+      - PORT=${AMARFIN_CLIENT_INTERNAL_PORT}
+      - ORIGIN=${VITE_AMARFIN_CLIENT_URL}
+      - API_INTERNAL_URL=${API_INTERNAL_DOCKER_URL}
+    ports:
+      - "127.0.0.1:${AMARFIN_CLIENT_PORT}:${AMARFIN_CLIENT_INTERNAL_PORT}"
+    restart: unless-stopped
+  amarfin_admin:
+    container_name: amarfin-admin-container
+    image: ghcr.io/habilamardias/amarfin-admin-client:latest
+    ports:
+      - "127.0.0.1:${AMARFIN_ADMIN_PORT}:${AMARFIN_ADMIN_INTERNAL_PORT}"
+    restart: unless-stopped
   gateway:
     env_file:
       - .env

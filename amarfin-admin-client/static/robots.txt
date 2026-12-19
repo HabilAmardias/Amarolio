@@ -1,0 +1,3 @@
+# Internal console — never indexed
+User-agent: *
+Disallow: /

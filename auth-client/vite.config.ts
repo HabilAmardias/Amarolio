@@ -3,9 +3,11 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const siteUrl = (
-    env.VITE_AUTH_CLIENT_URL || "https://auth.amarolio.id"
-  ).replace(/\/+$/, "");
+  const siteUrl = env.VITE_AUTH_CLIENT_URL?.replace(/\/+$/, "");
+
+  if (!siteUrl) {
+    throw new Error("VITE_AUTH_CLIENT_URL is required in .env / .env.production");
+  }
 
   return {
     plugins: [

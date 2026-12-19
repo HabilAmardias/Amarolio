@@ -198,7 +198,7 @@ func (ts *TransactionServiceImpl) callGetDashboard(userID string, timezone strin
 		ts.hs,
 		ts.pr,
 		"/api/v1/transactions/dashboard",
-		http.MethodGet,
+		http.MethodPost,
 		http.StatusOK,
 		b,
 		nil,

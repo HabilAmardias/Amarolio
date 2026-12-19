@@ -1,0 +1,61 @@
+:root {
+	color-scheme: light;
+
+	--font-display: 'Lora Variable', 'Iowan Old Style', Georgia, serif;
+	--font-sans: 'Raleway Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+	--color-background: #f3f1ec;
+	--color-background-deep: #eae6dd;
+	--color-surface: #faf9f5;
+	--color-surface-raised: #fbfbf8;
+
+	--color-foreground: #1e2a26;
+	--color-foreground-soft: #4c5a54;
+	--color-muted-foreground: #5e6c66;
+
+	--color-primary: #2f6f5e;
+	--color-primary-strong: #245748;
+	--color-primary-soft: #dce8e1;
+	--color-accent: #a8532f;
+
+	--color-income: #2a6f52;
+	--color-expense: #a1522e;
+	--color-destructive: #9c3b31;
+	--color-warning: #8a6323;
+
+	--color-border: #e2ddd2;
+	--color-border-strong: #d3ccbe;
+
+	--radius-sm: 10px;
+	--radius-md: 14px;
+	--radius-lg: 16px;
+	--radius-xl: 20px;
+	--radius-pill: 999px;
+
+	--shadow-raised:
+		-6px -6px 14px rgba(255, 255, 255, 0.9), 7px 7px 18px rgba(46, 58, 52, 0.1);
+	--shadow-raised-hover:
+		-7px -7px 18px rgba(255, 255, 255, 0.95), 10px 10px 26px rgba(46, 58, 52, 0.13);
+	--shadow-inset:
+		inset -4px -4px 10px rgba(255, 255, 255, 0.85), inset 4px 4px 10px rgba(46, 58, 52, 0.1);
+	--shadow-floating: 0 18px 40px -18px rgba(35, 48, 42, 0.28);
+	--ring-focus: 0 0 0 3px var(--color-background), 0 0 0 6px var(--color-primary);
+
+	--space-xs: 4px;
+	--space-sm: 8px;
+	--space-md: 16px;
+	--space-lg: 24px;
+	--space-xl: 32px;
+	--space-2xl: 48px;
+	--space-3xl: 64px;
+	--space-section: clamp(56px, 5vw + 32px, 104px);
+
+	--container: 1160px;
+	--container-narrow: 760px;
+	--header-height: 72px;
+
+	--ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+	--duration-press: 120ms;
+	--duration-base: 180ms;
+	--duration-slow: 450ms;
+}
