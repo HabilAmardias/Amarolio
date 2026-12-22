@@ -19,4 +19,18 @@ type (
 		Subject   string
 		EmailBody string
 	}
+	EmailAddress struct {
+		Email string `json:"Email"`
+		Name  string `json:"Name"`
+	}
+	EmailMessage struct {
+		From     EmailAddress   `json:"From"`
+		To       []EmailAddress `json:"To"`
+		Subject  string         `json:"Subject"`
+		TextPart string         `json:"TextPart"`
+		HTMLPart string         `json:"HTMLPart"`
+	}
+	SendEmailRequest struct {
+		Messages []EmailMessage `json:"Messages"`
+	}
 )
