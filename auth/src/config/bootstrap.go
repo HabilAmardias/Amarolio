@@ -13,7 +13,7 @@ import (
 func Bootstrap(db *db.DBHandle, rc *db.CacheHandler, lg *zap.SugaredLogger, app *fiber.App) {
 	ju := users.CreateJWTUtil()
 	hu := utils.CreateHasher()
-	mu := users.CreateGomailUtil()
+	mu := users.CreateMailUtil()
 	ou := users.CreateOTPGenerator()
 
 	uc := users.NewUserCache(rc)
